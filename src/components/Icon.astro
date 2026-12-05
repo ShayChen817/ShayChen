@@ -1,5 +1,5 @@
 ---
-interface Props { name: 'linkedin' | 'github' | 'mail' | 'phone' | 'download' | 'arrow' | 'copy'; size?: number }
+interface Props { name: 'linkedin' | 'github' | 'mail' | 'phone' | 'download' | 'arrow' | 'down' | 'copy'; size?: number }
 const { name, size = 17 } = Astro.props;
 const paths = {
   linkedin: 'M4.5 3.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM3 9h3v12H3V9Zm6 0h3v1.7c.7-1.2 1.8-2 3.6-2 3.4 0 4.4 2.1 4.4 5.3v7h-3v-6.2c0-1.8-.4-3.2-2.4-3.2-2.1 0-2.6 1.5-2.6 3.2V21H9V9Z',
@@ -8,6 +8,8 @@ const paths = {
   phone: 'M7 3H3v4c0 7.73 6.27 14 14 14h4v-4l-5-2-2 2c-3.13-1.32-5.68-3.87-7-7l2-2-2-5Z',
   download: 'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
   arrow: 'M5 19 19 5M5 5h14v14',
+  // In-page jumps point down the page; the diagonal arrow is kept for links that leave the site.
+  down: 'M12 4v16M6 14l6 6 6-6',
   copy: 'M8 8h12v13H8zM16 8V3H4v13h4'
 };
 const filled = name==='linkedin' || name==='github';

@@ -6,11 +6,17 @@ interface Props { project: Copy['projects'][number]; index: number; t: Copy }
 const { project: p, index, t } = Astro.props;
 ---
 <article class={`work-row work-${p.id}`} aria-labelledby={`plate-${p.id}`}>
-  <a class="work-main" href={`#project-${p.id}`} aria-label={`${t.detail}: ${p.title}`}>
+  <a class="work-main" href={`#project-${p.id}`}>
     <span class="work-number mono">0{index+1}</span>
-    <div class="work-title"><p class="mono">{p.category}</p><h3 id={`plate-${p.id}`}>{p.title}</h3><p class="work-summary">{p.summary}</p></div>
-    <div class="work-aside"><span class="mono">{p.year}</span><span class="work-open"><Icon name="arrow" size={25}/></span></div>
-    {p.id==='knoqs' && <span class="work-brand-reveal" aria-hidden="true"><img src={sitePath('/assets/brand/knoqs-logo.png')} width="320" height="140" alt="" /></span>}
+    <div class="work-title"><p class="mono">{p.category}</p><h3 id={`plate-${p.id}`}>{p.title}</h3><p class="work-summary">{p.summary}<span class="sr-only"> · {t.detail}</span></p></div>
+    <figure class="work-plate" aria-hidden="true">
+      <span class="work-plate-frame">
+        <img class="work-plate-bit" src={sitePath(`/assets/img/plate-${p.id}-bit.png`)} width="240" height="299" alt="" loading="lazy" decoding="async" />
+        <img class="work-plate-color" src={sitePath(`/assets/img/plate-${p.id}-480.webp`)} srcset={`${sitePath(`/assets/img/plate-${p.id}-480.webp`)} 480w, ${sitePath(`/assets/img/plate-${p.id}-960.webp`)} 960w`} sizes="(max-width:700px) 92vw, 220px" width="480" height="599" alt="" loading="lazy" decoding="async" />
+      </span>
+      <figcaption class="mono"><span>Pl. {['I','II','III'][index]}</span><span>{t.illustration}</span></figcaption>
+    </figure>
+    <div class="work-aside"><span class="mono">{p.year}</span><span class="work-open"><Icon name="down" size={22}/></span></div>
   </a>
   <div class="work-foot mono"><span>{p.award}</span><span>{p.id==='knoqs'?'NDA':p.id==='data'?'LEUVEN, BE':'MONACO, MC'}</span></div>
 </article>

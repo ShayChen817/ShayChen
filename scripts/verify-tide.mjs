@@ -26,12 +26,12 @@ try {
   assert(Math.abs(distance/viewport.height-3.17222)<.01);
   assert(distance>300);
   for(const fraction of [0,.2,.42,.66,.86,1.1]) {
-   await page.evaluate(y=>window.scrollTo({top:y,behavior:'instant'}),distance*fraction);
-   await page.waitForTimeout(850);
-   const state=await page.locator('.hero').evaluate(el=>({progress:Number(el.dataset.tideProgress),lead:Number(el.dataset.leadTideProgress),top:el.getBoundingClientRect().top,centerOpacity:Number(getComputedStyle(el.querySelector('.hero-center')).opacity)}));
    const y=distance*fraction;
    const split=.57*leadDistance;
    const expected=y<=split ? y/leadDistance : Math.min(1,.57+.43*(y-split)/(distance-split));
+   await page.evaluate(y=>window.scrollTo({top:y,behavior:'instant'}),y);
+   await page.waitForFunction(expected=>Math.abs(Number(document.querySelector('.hero').dataset.tideProgress)-expected)<.008,expected);
+   const state=await page.locator('.hero').evaluate(el=>({progress:Number(el.dataset.tideProgress),lead:Number(el.dataset.leadTideProgress),top:el.getBoundingClientRect().top,centerOpacity:Number(getComputedStyle(el.querySelector('.hero-center')).opacity)}));
    assert(Math.abs(state.progress-expected)<.025,JSON.stringify(state));
    assert(Math.abs(state.lead-Math.min(y/leadDistance,1))<.025,JSON.stringify(state));
    if(fraction<1)assert(Math.abs(state.top)<2,'Hero must hold the frame');
@@ -41,7 +41,8 @@ try {
    await page.screenshot({path:`qa/tide/${viewport.width}-${fraction}.png`});
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Horizontal overflow');
   }
-  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await page.waitForTimeout(1000);
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+  await page.waitForFunction(()=>Number(document.querySelector('.hero').dataset.tideProgress)<.01);
   assert.equal(await page.locator('.hero-center').evaluate(el=>el.inert),false);
   assert(Number(await page.locator('.hero-center').evaluate(el=>getComputedStyle(el).opacity))>.99);
   assert.deepEqual(await page.evaluate(()=>window.violations),[]);
