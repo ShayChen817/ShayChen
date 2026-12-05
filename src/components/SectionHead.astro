@@ -1,8 +1,38 @@
 ---
 interface Props { n: number; title: string; abstract: string }
 const { n, title, abstract } = Astro.props;
+
+// Each chapter's seal throws its own spatter: seeded by the chapter number, so it is
+// identical on every visit and in both languages, and different from chapter to chapter.
+function spatter(seed: number) {
+  let state = seed * 9301 + 49297;
+  const rand = () => ((state = (state * 9301 + 49297) % 233280) / 233280);
+  const lean = rand() * Math.PI * 2;
+  const marks: string[] = [];
+  const count = 18 + Math.floor(rand() * 10);
+  for (let i = 0; i < count; i++) {
+    const angle = lean + (rand() - .5) * Math.PI * (i < 4 ? 2 : 1.1);
+    const distance = 24 + Math.pow(rand(), .7) * 38;
+    const x = +(Math.cos(angle) * distance).toFixed(1);
+    const y = +(Math.sin(angle) * distance * .82).toFixed(1);
+    const r = +(.7 + Math.pow(rand(), 2.4) * 2.4).toFixed(2);
+    const stretch = 1 + rand() * .7;
+    const deg = +(angle * 180 / Math.PI).toFixed(0);
+    marks.push(`<ellipse cx="${x}" cy="${y}" rx="${(r * stretch).toFixed(2)}" ry="${r}" transform="rotate(${deg} ${x} ${y})" style="--d:${(Math.hypot(x, y) / 62).toFixed(2)}"/>`);
+  }
+  // Two thin streaks where the paste skidded under the stone.
+  for (let i = 0; i < 2; i++) {
+    const angle = lean + (rand() - .5) * .9;
+    const a = 20 + rand() * 6, b = a + 10 + rand() * 14;
+    marks.push(`<line x1="${(Math.cos(angle) * a).toFixed(1)}" y1="${(Math.sin(angle) * a * .82).toFixed(1)}" x2="${(Math.cos(angle) * b).toFixed(1)}" y2="${(Math.sin(angle) * b * .82).toFixed(1)}" style="--d:.5"/>`);
+  }
+  return marks.join('');
+}
 ---
 <header class="section-head">
-  <span class="section-number mono">§ {n.toString().padStart(2, '0')}</span>
+  <span class="section-seal" style={`--seal-tilt:${((n * 37) % 9) - 6}deg`}>
+    <svg class="seal-spatter" viewBox="-66 -56 132 112" aria-hidden="true" set:html={spatter(n + 3)} />
+    <span class="section-number mono">§ {n.toString().padStart(2, '0')}</span>
+  </span>
   <div><h2 class="ink-heading">{title}</h2><p class="section-abstract">{abstract}</p></div>
 </header>

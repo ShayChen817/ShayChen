@@ -6,6 +6,7 @@ import { initJournalLight } from './JournalLight';
 initTide();
 writeName();
 initNameCurrent();
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const journal = document.querySelector<HTMLElement>('.journal-body');
 if (journal) {
   initJournalLight(journal);
@@ -16,6 +17,31 @@ if (journal) {
   window.addEventListener('pagehide', event => {
     if (!event.persisted) backgrounds.disconnect();
   }, { once: true });
+
+  // Seals already on screen at load stay printed; the rest are stamped as their chapter arrives.
+  if (!reducedMotion.matches) {
+    const pending = Array.from(document.querySelectorAll<HTMLElement>('.section-seal')).filter(seal => seal.getBoundingClientRect().top >= innerHeight);
+    pending.forEach(seal => seal.classList.add('is-armed'));
+    let queued = false;
+    const check = () => {
+      queued = false;
+      for (let i = pending.length - 1; i >= 0; i--) {
+        if (pending[i].getBoundingClientRect().top > innerHeight * .72) continue;
+        pending[i].classList.replace('is-armed', 'is-stamped');
+        pending.splice(i, 1);
+      }
+      if (!pending.length) removeEventListener('scroll', onStampScroll);
+    };
+    const onStampScroll = () => { if (!queued) { queued = true; requestAnimationFrame(check); } };
+    if (pending.length) addEventListener('scroll', onStampScroll, { passive: true });
+  }
+
+  // Ink drops on bare paper, loaded after first paint.
+  const startInk = () => import('./InkDrop').then(({ initInkDrop }) => {
+    const footer = document.querySelector<HTMLElement>('footer');
+    initInkDrop(footer ? [journal, footer] : [journal]);
+  }).catch(() => {});
+  if ('requestIdleCallback' in window) requestIdleCallback(startInk, { timeout: 2000 }); else setTimeout(startInk, 1200);
 }
 
 const hero = document.querySelector<HTMLElement>('.hero');
