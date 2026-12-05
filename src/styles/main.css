@@ -110,7 +110,7 @@ html[lang='zh-CN'] .band-intro{font-size:16px;line-height:1.9}
   .tide-motto{flex-basis:100%;margin-top:-8px;font-family:'Noto Serif SC','Songti SC',SimSun,serif;font-size:13px;line-height:1.8;letter-spacing:.14em;color:var(--rice-dim)}
   .tide-caption-line{height:1px;width:clamp(40px,9vw,160px);background:linear-gradient(90deg,var(--azurite),transparent);transform:scaleX(var(--caption));transform-origin:left}
   .opening-sequence:has(+.journal-body) + .journal-body{position:relative;z-index:2}
-  .tide-enabled + .journal-body .abstract-section{background:linear-gradient(0deg,var(--ink) 65%,transparent)}
+  .tide-enabled + .journal-body{background:linear-gradient(transparent,var(--ink) 22svh) top / 100% 34svh no-repeat}
 }
 @media(max-width:700px) and (prefers-reduced-motion:no-preference){
   .tide-enabled .hero{min-height:0}
@@ -172,3 +172,171 @@ html[lang='zh-CN'] .band-intro{font-size:16px;line-height:1.9}
 }
 
 @media (max-width: 600px) { .toolkit-grid { grid-template-columns: 1fr; } }
+
+/* Let the first chapter clear the tide before the binary print texture appears. */
+.journal-body {
+  position: relative;
+  isolation: isolate;
+}
+.journal-body::before {
+  content: '';
+  position: absolute;
+  inset: clamp(14rem, 35svh, 22rem) 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--journal-dither) 50% 0 / 256px 256px repeat;
+  mask-image: linear-gradient(180deg, transparent, #000 14rem),
+    linear-gradient(90deg, #0009, #0003 32%, #0003 68%, #000b);
+  mask-composite: intersect;
+  opacity: .13;
+}
+
+/* Ink is pooled in the gutters. The moving lights are painted behind the page. */
+.journal-section {
+  isolation: isolate;
+  --chapter-glow: rgb(53 82 106 / .16);
+  --light-origin: 22% 43%;
+  border-image: repeating-linear-gradient(90deg, var(--rule) 0 1px, transparent 1px 3px) 1;
+}
+.journal-section:nth-child(even) { --light-origin: 78% 45%; }
+.journal-section::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background: radial-gradient(ellipse 66% 53% at var(--light-origin), var(--chapter-glow), transparent 100%);
+  mask-image: radial-gradient(ellipse at 50% 50%, #000 32%, transparent 76%);
+}
+#abstract { --light-origin: 91% 67%; }
+#works { --chapter-glow: rgb(62 99 128 / .23); }
+#art { --chapter-glow: rgb(107 83 63 / .22); --light-origin: 85% 50%; }
+#notes { --chapter-glow: rgb(39 91 103 / .22); }
+#contact { --chapter-glow: rgb(79 95 120 / .18); }
+
+#abstract::after, #art::after {
+  content: '';
+  position: absolute;
+  inset: -2rem calc(var(--gutter) * -.55) -2rem 34%;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--journal-ink) 63% 45% / cover no-repeat;
+  mask: var(--journal-dissolve) center / 100% 100% no-repeat;
+  opacity: .55;
+}
+
+.journal-light {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  /* Clip sideways only, so the glow never widens the page but can fade across a chapter rule. */
+  overflow-x: clip;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .16s ease-out;
+}
+.journal-light.is-lit {
+  opacity: 1;
+  transition-duration: .28s;
+}
+.journal-light span {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.journal-beam {
+  width: 25rem;
+  height: 19rem;
+  background: radial-gradient(closest-side, rgb(91 144 168 / .23), rgb(70 116 140 / .15) 30%, rgb(48 87 111 / .07) 58%, rgb(48 87 111 / .02) 82%, transparent);
+}
+.journal-beam::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--journal-ink) 70% 42% / cover no-repeat;
+  mask-image: radial-gradient(closest-side, #000 4%, rgb(0 0 0 / .45) 40%, rgb(0 0 0 / .12) 70%, transparent);
+  mix-blend-mode: screen;
+  opacity: .42;
+}
+.journal-wake {
+  width: 43rem;
+  height: 27rem;
+  background:
+    radial-gradient(closest-side at 46% 43%, rgb(62 104 138 / .22), rgb(62 104 138 / .1) 45%, rgb(62 104 138 / .03) 75%, transparent),
+    radial-gradient(closest-side at 57% 60%, rgb(29 86 99 / .13), rgb(29 86 99 / .05) 50%, transparent);
+}
+#art .journal-wake {
+  background: radial-gradient(closest-side at 48% 47%, rgb(122 87 63 / .23), rgb(122 87 63 / .1) 45%, rgb(122 87 63 / .03) 75%, transparent);
+}
+@media (max-width: 700px) {
+  #abstract::after, #art::after { inset-inline-start: 28%; opacity: .34; }
+}
+@media (prefers-reduced-motion: reduce), (hover: none) {
+  .journal-light { display: none; }
+}
+
+
+/* A pair of moving, dithered crests runs underneath the chapter rules. */
+.journal-waterline {
+  --crest-ink: rgb(116 165 186 / .62);
+  --undertow-ink: rgb(68 126 157 / .44);
+  position: absolute;
+  inset-block-start: -.75rem;
+  inset-inline-end: calc(var(--gutter) * -.65);
+  width: clamp(13rem, 37%, 32rem);
+  height: min(100%, 42rem);
+  z-index: -1;
+  pointer-events: none;
+  overflow: clip;
+  mask-image: radial-gradient(ellipse at 68% 50%, #000 9%, #000c 51%, transparent 76%);
+}
+#engineering .journal-waterline { inset-block-start: -8rem; }
+#art .journal-waterline {
+  --crest-ink: rgb(160 129 104 / .38);
+  --undertow-ink: rgb(102 112 129 / .40);
+}
+#notes .journal-waterline {
+  inset-inline: calc(var(--gutter) * -.65) auto;
+  transform: scaleX(-1);
+}
+.journal-waterline::before, .journal-waterline::after {
+  content: '';
+  position: absolute;
+  inset: -6rem -3rem;
+  mask: var(--journal-waterline) 50% 50% / 100% 30rem repeat-y;
+}
+.journal-waterline::before {
+  background: var(--crest-ink);
+}
+.journal-waterline::after {
+  background: var(--undertow-ink);
+  inset-inline-end: 2rem;
+  mask-position: 50% calc(50% + 10rem);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .journal-waterline::before {
+    animation: journal-crest-drift 9s ease-in-out infinite alternate paused;
+  }
+  .journal-waterline::after {
+    animation: journal-undertow-drift 14s ease-in-out infinite alternate paused;
+  }
+  .journal-waterline.is-visible::before, .journal-waterline.is-visible::after {
+    animation-play-state: running;
+  }
+}
+@keyframes journal-crest-drift {
+  from { transform: translate3d(-23px, -65px, 0); opacity: .62; }
+  to { transform: translate3d(28px, 69px, 0); opacity: 1; }
+}
+@keyframes journal-undertow-drift {
+  from { transform: translate3d(26px, 63px, 0); opacity: .82; }
+  to { transform: translate3d(-26px, -57px, 0); opacity: .4; }
+}
+@media (max-width: 700px) {
+  #engineering .journal-waterline { inset-block-start: -5rem; }
+  .journal-waterline { width: 10.5rem; opacity: .72; }
+}
+
+/* Chapter lights sit at z-index -1; keep them above the page ground. */
+body { isolation: isolate; }
+.footer { background: color-mix(in srgb, var(--ink-2) 35%, transparent); }

@@ -68,7 +68,7 @@ const schema = { '@context':'https://schema.org', '@type':'Person', name:identit
           <h1 id="hero-title"><span class="sr-only">Shay Chen · 陈乐涵</span><span class="hero-wordmark" aria-hidden="true" set:html={wordmark} /></h1>
           <button class="name-ink-trigger" type="button" aria-label={locale==='en'?'Stir the ink lettering':'让名字泛起墨光'} aria-pressed="false" hidden></button>
         </div>
-        <div class="hero-role"><p>{t.role}</p><a class="hero-cv" href={identity.cv} download aria-label={t.cv}><CvIcon/></a></div>
+        <div class="hero-role"><p>{t.role}</p><a class="hero-cv" href={identity.cv} download aria-label={`CV · ${t.cv}`}><CvIcon/></a></div>
         <p class="hero-name">{identity.chineseName}</p>
         <p class="mono hero-location hero-location-center">{t.location}</p>
       </div>
@@ -78,7 +78,12 @@ const schema = { '@context':'https://schema.org', '@type':'Person', name:identit
       <span class="hero-edge mono" aria-hidden="true">墨 / INK STUDY No. 01</span>
     </section>
     </div>
-    <div class="journal-body">
+    <div class="journal-body" style={`
+      --journal-ink:url("${sitePath('/assets/brand/ink-photo-mobile.webp')}");
+      --journal-dither:url("${sitePath('/assets/brand/ink-dither-1bit.png')}");
+      --journal-waterline:url("${sitePath('/assets/brand/ink-waterline-1bit.png')}");
+      --journal-dissolve:url("${sitePath('/assets/brand/ink-dissolve-mask.png')}")
+    `}>
       <section id="abstract" class="journal-section abstract-section" data-section={t.nav[0]}>
         <div class="abstract-grid"><aside class="marginalia"><p class="mono">§ 00 / {t.nav[0]}</p><p>{t.abstractMargin}</p><span class="margin-cross" aria-hidden="true">＋</span></aside>
         <div class="abstract-copy"><h2 class="ink-heading">{t.abstractTitle}</h2><div class="lead">{t.abstract.split('\n\n').map(paragraph=><p>{paragraph}</p>)}</div><img class="signature" src={sitePath('/assets/brand/signature.svg')} alt="Shay" width="160" height="65" /></div>
@@ -86,6 +91,7 @@ const schema = { '@context':'https://schema.org', '@type':'Person', name:identit
         </div>
       </section>
       <section id="engineering" class="journal-section" data-section={t.nav[1]}>
+        <div class="journal-waterline" aria-hidden="true"></div>
         <SectionHead n={1} title={t.engineeringTitle} abstract={t.engineeringAbstract} />
         <div class="body-grid"><aside class="marginalia"><p>{t.engineeringMargin}</p><span class="margin-cross" aria-hidden="true">＋</span></aside>
         <div class="wide-copy"><div class="experience-list">{t.experience.map((e)=>{
@@ -105,6 +111,7 @@ const schema = { '@context':'https://schema.org', '@type':'Person', name:identit
         </div></div></div>
       </section>
       <section id="works" class="journal-section" data-section={t.nav[2]}>
+        <div class="journal-waterline" aria-hidden="true"></div>
         <SectionHead n={2} title={t.worksTitle} abstract={t.worksAbstract} />
         <div class="works-list">{t.projects.map((project,index)=><Plate project={project} index={index} t={t} />)}</div>
         <div class="project-notes">{t.projects.map((p,i)=><details id={`project-${p.id}`} class="project-note"><summary><span class="mono">{['I','II','III'][i]}</span><span>{p.title}</span><span class="plus" aria-hidden="true">＋</span></summary><div class="project-note-body"><div class="project-description">{p.description.split('\n\n').map(paragraph => <p>{paragraph}</p>)}</div><div class="project-facts"><p class="mono">{p.stack}</p><p class="project-award">{p.award}</p><p>{p.context}</p></div><cite>{p.citation}</cite>{p.link && <a class="text-link mono" href={p.link} target="_blank" rel="noopener noreferrer">{locale==='en'?'View project':'查看项目'} ↗</a>}</div></details>)}</div>
@@ -114,11 +121,13 @@ const schema = { '@context':'https://schema.org', '@type':'Person', name:identit
         <div class="body-grid"><aside class="marginalia"><p class="mono">2025—2026</p><p>{locale==='en'?'Two hackathons.\nTwo grand prizes.':'两场黑客松。\n两次总冠军。'}</p></aside><ol class="awards wide-copy">{t.awards.map(([year,title,context],i)=><li tabindex="0"><span class="award-year mono">{year}</span><div><h3>{i<2 ? <a href={`#project-${i===0?'data':'aqua'}`}>{title}</a> : title}</h3><p>{context}</p>{i<2 && <span class="award-project mono">{i===0?'ASK YOUR DATA / 300+ PARTICIPANTS':'AQUA SEAL / MONACO'} <Icon name="arrow" size={12}/></span>}</div><span class="award-star" aria-hidden="true">✳</span></li>)}</ol></div>
       </section>
       <section id="art" class="journal-section art-section" data-section={t.nav[4]}>
+        <div class="journal-waterline" aria-hidden="true"></div>
         <SectionHead n={4} title={t.artTitle} abstract={t.artAbstract} />
         <div class="art-layout"><div class="art-copy"><p class="mono">WUHAN, CN / EST. 2023</p><a class="band-logo-link" href={identity.band} target="_blank" rel="noopener noreferrer" aria-label={t.bandVisit}><img src={sitePath('/assets/brand/slow-erosion-logo.png')} width="480" height="144" alt="Slow Erosion"/><Icon name="arrow" size={20}/></a><p class="art-role mono">{t.artRole}</p><p class="band-intro">{t.bandIntro}</p><p class="art-statement">{t.artStatement}</p><p class="art-credit mono">{t.artCredit}</p><a class="text-link mono" href={identity.band} target="_blank" rel="noopener noreferrer">{t.bandVisit} <Icon name="arrow" size={14}/></a></div><Figure class="band-photo" name="band" alt={t.bandAlt} caption={t.bandCaption} number={2} /></div>
         <div class="early-stage"><div><p class="mono">{t.earlyStage}</p><h3>The Attic</h3><p class="attic-role">{t.atticRole}</p></div><div class="performance-note"><div class="audience-number" aria-hidden="true">500<span>+</span></div><div><p class="mono">{t.audience}</p><p class="attic-text">{t.atticText}</p></div></div></div>
       </section>
       <section id="notes" class="journal-section notes-section" data-section={t.nav[5]}>
+        <div class="journal-waterline" aria-hidden="true"></div>
         <SectionHead n={5} title={t.notesTitle} abstract={t.notesAbstract} />
         <div class="notes-layout"><div class="notes-aside"><span class="mono">NICE, FRANCE</span><p class="notes-text">{t.notesText}</p><span class="notes-coordinate mono">OFF SCREEN / ON THE COAST</span></div><Figure name="nice" alt={t.niceAlt} caption={t.niceCaption} number={3} /></div>
       </section>

@@ -2,9 +2,22 @@ import { sitePath } from '../lib/url';
 import { writeName } from './WriteName';
 import { initTide } from './TideTransition';
 import { initNameCurrent } from './NameCurrent';
+import { initJournalLight } from './JournalLight';
 initTide();
 writeName();
 initNameCurrent();
+const journal = document.querySelector<HTMLElement>('.journal-body');
+if (journal) {
+  initJournalLight(journal);
+  const backgrounds = new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) target.classList.toggle('is-visible', isIntersecting);
+  });
+  document.querySelectorAll('.journal-waterline').forEach(el => backgrounds.observe(el));
+  window.addEventListener('pagehide', event => {
+    if (!event.persisted) backgrounds.disconnect();
+  }, { once: true });
+}
+
 const hero = document.querySelector<HTMLElement>('.hero');
 const menu = document.querySelector<HTMLDetailsElement>('#site-index');
 const summary = menu?.querySelector('summary');
