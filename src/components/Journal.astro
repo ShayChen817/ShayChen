@@ -1,29 +1,69 @@
 ---
 import { sitePath } from '../lib/url';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { copy, identity, chapters, skills, employers, type Locale } from '../i18n/content';
 import Links from './Links.astro';
 import Figure from './Figure.astro';
-import SectionHead from './SectionHead.astro';
-import Plate from './Plate.astro';
+import Brush from './Brush.astro';
+import Seal from './Seal.astro';
+
 import Icon from './Icon.astro';
 import PhoneLinks from './PhoneLinks.astro';
 import CvIcon from './CvIcon.astro';
 import PrivacyMeta from './PrivacyMeta.astro';
 import '@fontsource/instrument-serif/latin-400.css';
-import '@fontsource/instrument-serif/latin-400-italic.css';
 import '@fontsource/newsreader/latin-400.css';
+import '@fontsource/newsreader/latin-ext-400.css';
 import '@fontsource/newsreader/latin-400-italic.css';
-import '@fontsource/ibm-plex-mono/latin-400.css';
 import '../styles/main.css';
 interface Props { locale: Locale }
 const { locale } = Astro.props;
-const t = copy[locale];
-const wordmark = readFileSync(resolve(process.cwd(), 'public/assets/brand/wordmark.svg'), 'utf8');
+const t = copy[locale], en = locale === 'en';
 const base = Astro.site || new URL('http://localhost:4321');
 const canonical = new URL(sitePath(`/${locale}/`), base).href;
 const schema = { '@context':'https://schema.org', '@type':'Person', name:identity.name, alternateName:identity.chineseName, url:canonical, jobTitle:'Engineer, Guitarist & Art Director', knowsAbout:['Electronics','Software engineering','Artificial intelligence','Art direction'], affiliation:[{'@type':'Organization',name:'KU Leuven'},{'@type':'MusicGroup',name:'Slow Erosion'}], sameAs:[identity.linkedin, identity.github] };
+
+const paragraphs = (text: string) => text.split('\n\n');
+const work = (id: string) => t.projects.find(p => p.id === id)!;
+const data = work('data'), aqua = work('aqua'), knoqs = work('knoqs'), leuvo = work('leuvo'), newtech = work('newtech');
+const jobs = [...t.experience].sort((a, b) => a.from - b.from);
+
+// The index at the back is derived from the copy, so it can only cite what the page really says.
+const mentions = [
+  ...t.experience.map(e => ({ name: e.company as string, href: `#job-${e.company.toLowerCase()}`, text: `${e.text} ${e.stack}` })),
+  ...t.projects.map(p => ({ name: p.title as string, href: `#${p.id}`, text: `${p.description} ${p.stack}` })),
+];
+const tools = skills[locale].map(group => group.flatMap(line => line.split(' · ')).map(term => {
+  const word = term.match(/^[A-Za-z.+]+( evaluation| API)?/)?.[0] || term;
+  const inText = new RegExp(`(^|[^A-Za-z])${word.replace(/[.+]/g, '\\$&')}(?![A-Za-z])`, 'i');
+  const seen = new Map(mentions.filter(m => inText.test(m.text)).map(m => [m.name, m]));
+  return { term, refs: [...seen.values()] };
+}).sort((a, b) => a.term.localeCompare(b.term, 'en')));
+
+// What the gate may cite: sentences of this page, each with the heading it sits under.
+const sentences = (text: string) => text.split(/\n\n/).flatMap(p => p.match(en ? /[^.!?]+[.!?]+(?=\s|$)/g : /[^。！？]+[。！？]/g) || [p]).map(s => s.trim()).filter(s => s.length > (en ? 24 : 9));
+const passages = [
+  { text: `${t.location}${en ? '.' : '。'}`, context: en ? 'where home city from' : '住 城市 现居', href: '#top', label: identity.name },
+  ...sentences(t.abstract).map(text => ({ text, context: '', href: '#abstract', label: t.nav[0] })),
+  ...t.experience.flatMap(e => [
+    { text: `${e.role}, ${e.company}. ${e.date}, ${e.place}.`, context: en ? 'role job work title' : '职位 工作 实习', href: `#job-${e.company.toLowerCase()}`, label: e.company },
+    ...(e.stack ? [{ text: `${e.company}: ${e.stack}.`, context: en ? 'tool stack technology language framework' : '工具 技术 技术栈 框架 语言', href: `#job-${e.company.toLowerCase()}`, label: e.company }] : []),
+    ...sentences(e.text).map(text => ({ text, context: `${e.company} ${e.role}`, href: `#job-${e.company.toLowerCase()}`, label: e.company })),
+  ]),
+  { text: en ? 'Bachelor of Engineering Technology at KU Leuven, Electronics & ICT, in progress since 2024.' : '鲁汶大学工程技术学士，电子与 ICT，2024 年至今在读。', context: en ? 'study university degree education' : '大学 专业 学位', href: '#education', label: t.educationLabel },
+  ...t.projects.flatMap(p => [
+    ...sentences(p.description).map(text => ({ text, context: `${p.title} ${p.stack}`, href: `#${p.id}`, label: p.title })),
+    ...(['knoqs', 'leuvo'].includes(p.id) ? [] : [{ text: `${p.title}: ${p.stack}.`, context: en ? 'tool stack technology language framework' : '工具 技术 技术栈 框架 语言', href: `#${p.id}`, label: p.title }]),
+    { text: `${p.title}: ${p.award}. ${p.context}.`, context: 'prize' in p ? en ? 'prize hackathon win' : '获奖 奖项 黑客松' : en ? 'status project' : '状态 项目', href: `#${p.id}`, label: p.title },
+  ]),
+  ...[...sentences(t.bandIntro), ...sentences(t.artStatement)].map(text => ({ text, context: en ? 'Slow Erosion band music' : 'Slow Erosion 乐队 音乐', href: '#art', label: 'Slow Erosion' })),
+  { text: t.atticText, context: en ? 'The Attic band high school' : 'The Attic 高中 乐队', href: '#art', label: 'The Attic' },
+  { text: t.contactText, context: en ? 'hire open roles job available' : '机会 合作 招聘', href: '#contact', label: t.nav[7] },
+  ...t.papers.map(w => ({ text: `${w.title} ${w.sub}. ${w.lead}`, context: en ? 'essay paper article writing published wrote' : '文章 论文 写作', href: '#writing', label: t.writingTitle })),
+];
+const notes = [['E1','E'], ['B1','B'], ['E2','E'], ['A2','A'], ['C sharp 3','C♯'], ['F sharp 3','F♯']];
+const short = (text: string) => text.replace(/^\d{4} 年 /, '').replace(/^([A-Z][a-z]+) — /, '$1 — ');
+// The rigging: works on one side, tools on the other. Ropes come from the same references as the text.
+const holds = [...new Map(tools.flat().flatMap(({ refs }) => refs.map(r => [r.name, r] as const))).values()];
 ---
 <!doctype html>
 <html lang={t.lang}>
@@ -31,117 +71,208 @@ const schema = { '@context':'https://schema.org', '@type':'Person', name:identit
   <meta charset="utf-8" />
   <PrivacyMeta />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <script is:inline>if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&(!location.hash||location.hash==='#top')){document.documentElement.classList.add('will-write');setTimeout(()=>document.documentElement.classList.remove('will-write'),4000);}</script>
-  <meta name="theme-color" content="#0C0D10" /><title>{t.title}</title><meta name="description" content={t.description} />
+  <script is:inline>if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&'WebGL2RenderingContext' in window)document.documentElement.classList.add('film','armed');</script>
+  <meta name="theme-color" content="#06070A" /><title>{t.title}</title><meta name="description" content={t.description} />
   <link rel="canonical" href={canonical} /><link rel="alternate" hreflang="en" href={new URL(sitePath('/en/'),base).href} /><link rel="alternate" hreflang="zh-CN" href={new URL(sitePath('/zh/'),base).href} /><link rel="alternate" hreflang="x-default" href={new URL(sitePath('/en/'),base).href} />
-  <meta property="og:type" content="website" /><meta property="og:title" content={t.title} /><meta property="og:description" content={t.description} /><meta property="og:url" content={canonical} /><meta property="og:locale" content={locale==='en'?'en_GB':'zh_CN'} /><meta property="og:image" content={new URL(sitePath(`/assets/brand/og-${locale}.jpg`),base).href} /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta name="twitter:card" content="summary_large_image" />
-  <link rel="icon" href={sitePath('/assets/brand/portrait-cutout.svg')} type="image/svg+xml" /><link rel="icon" href={sitePath('/assets/brand/portrait-cutout-32.png')} type="image/png" sizes="32x32" /><link rel="apple-touch-icon" href={sitePath('/assets/brand/portrait-cutout-180.png')} />
-  <link rel="preload" as="image" href={sitePath('/assets/brand/ink-photo.webp')} media="(min-width:701px)" fetchpriority="high" />
-  <link rel="preload" as="image" href={sitePath('/assets/brand/ink-photo-mobile.webp')} media="(max-width:700px)" fetchpriority="high" />
-  {locale === 'zh' && <link rel="stylesheet" href={sitePath('/assets/brand/zh-fonts.css')} />}
+  <meta property="og:type" content="website" /><meta property="og:title" content={t.title} /><meta property="og:description" content={t.description} /><meta property="og:url" content={canonical} /><meta property="og:locale" content={en?'en_GB':'zh_CN'} /><meta property="og:image" content={new URL(sitePath(`/assets/brand/og-${locale}.jpg`),base).href} /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href={sitePath('/assets/brand/portrait-cutout-32.png')} type="image/png" sizes="32x32" /><link rel="apple-touch-icon" href={sitePath('/assets/brand/portrait-cutout-180.png')} />
+  <link rel="preload" as="image" href={sitePath('/assets/brand/name.webp')} crossorigin="anonymous" fetchpriority="high" />
+  <link rel="stylesheet" href={sitePath(`/assets/brand/${locale}-fonts.css`)} />
   <script type="application/ld+json" set:html={JSON.stringify(schema)} />
 </head>
 <body data-locale={locale}>
   <a class="skip-link" href="#abstract">{t.skip}</a>
-  <svg class="filter-defs" aria-hidden="true"><defs><filter id="ink-bleed" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="noise" /><feDisplacementMap in="SourceGraphic" in2="noise" scale="1.3" xChannelSelector="R" yChannelSelector="G" /><feGaussianBlur stdDeviation=".12" /></filter><filter id="tidal-refraction" x="-20%" y="-30%" width="140%" height="160%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".008 .024" numOctaves="2" seed="12" result="liquid"/><feDisplacementMap id="tide-displacement" in="SourceGraphic" in2="liquid" scale="0" xChannelSelector="R" yChannelSelector="B"/></filter><filter id="name-refraction" x="-10%" y="-20%" width="120%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".009 .025" numOctaves="2" seed="8" result="name-flow"/><feDisplacementMap id="name-displacement" in="SourceGraphic" in2="name-flow" scale="0" xChannelSelector="R" yChannelSelector="B"/></filter><filter id="seal-wear" x="-10%" y="-15%" width="120%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="3" result="grain"/><feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -4 3" result="holes"/><feComposite in="SourceGraphic" in2="holes" operator="in" result="worn"/><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="5" result="edge"/><feDisplacementMap in="worn" in2="edge" scale="1.4" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
-  <header class="running-head">
-    <a class="home-mark" href="#top" aria-label="Shay Chen / 陈乐涵"><img src={sitePath('/assets/brand/portrait-cutout-128.webp')} width="44" height="44" alt="" /><span>SHAY CHEN</span></a>
-    <span class="running-section mono" aria-live="off">ENGINEER & GUITARIST</span>
-    <div class="header-actions">
-      <nav class="language mono" aria-label={locale==='en'?'Language':'语言'}><a href={sitePath('/en/')} lang="en" data-language="en" aria-current={locale==='en'?'page':undefined}>EN</a><span aria-hidden="true">/</span><a href={sitePath('/zh/')} lang="zh-CN" data-language="zh" aria-current={locale==='zh'?'page':undefined}>中</a></nav>
-      <details id="site-index" class="site-index"><summary class="mono">{t.index}<span class="index-symbol" aria-hidden="true">＋</span></summary>
-        <nav class="index-panel" aria-label={t.contents}>
-          <div class="index-inner"><p class="mono">SHAY CHEN / {t.journal}</p><h2>{t.contents}</h2><ol>{chapters.map((id,i)=><li><a href={`#${id}`}><span class="mono">§ {i.toString().padStart(2,'0')}</span><span>{t.nav[i]}</span><span class="mono">{(i+1).toString().padStart(2,'0')}</span></a></li>)}</ol><p class="index-colophon mono">{t.edition} · {t.location}</p></div>
-        </nav>
-      </details>
+  <canvas id="sea" aria-hidden="true"></canvas>
+  <svg class="sr-only" aria-hidden="true" width="0" height="0"><defs><filter id="seal-wear" x="-10%" y="-15%" width="120%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="3" result="grain"/><feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -4 3" result="holes"/><feComposite in="SourceGraphic" in2="holes" operator="in" result="worn"/><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="5" result="edge"/><feDisplacementMap in="worn" in2="edge" scale="1.8" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
+
+  <div class="slit" aria-hidden="true"><i></i><b></b><i></i></div>
+  <header class="masthead">
+    <a class="home" href="#top" aria-label="Shay Chen / 陈乐涵"><img src={sitePath('/assets/brand/portrait-cutout-128.webp')} width="34" height="34" alt="" /><span>Shay Chen</span></a>
+    <div class="tools">
+      <nav class="language" aria-label={en?'Language':'语言'}><a href={sitePath('/en/')} lang="en" data-language="en" aria-current={en?'page':undefined}>EN</a><a href={sitePath('/zh/')} lang="zh-CN" data-language="zh" aria-current={en?undefined:'page'}>中文</a></nav>
+      <details class="contents"><summary>{t.index}</summary><nav aria-label={t.contents}><ol>{chapters.map((id,i)=><li><a href={`#${id}`}>{t.nav[i]}</a></li>)}</ol></nav></details>
     </div>
-    <div class="reading-progress" aria-hidden="true"></div>
   </header>
+  <nav class="rail" aria-label={en?'Chapters':'章节'}>{chapters.map((id,i)=><a href={`#${id}`}><span>{t.nav[i]}</span></a>)}</nav>
+
   <main>
-    <div class="opening-sequence">
-    <section id="top" class="hero" aria-labelledby="hero-title">
-      <div class="ink-scene" aria-hidden="true"><picture><source media="(max-width:700px)" srcset={sitePath('/assets/brand/ink-photo-mobile.webp')}/><img class="hero-poster" src={sitePath('/assets/brand/ink-photo.webp')} width="1672" height="941" alt="" fetchpriority="high"/></picture><canvas id="ink-canvas"></canvas></div>
-      <div class="hero-top mono"><span>{t.journal}</span><span>{t.edition}</span></div>
-      <div class="hero-center">
-        <p class="hero-kicker mono"><span class="tiny-rule"></span> ENGINEERING <span class="hero-and">&</span> MUSIC <span class="tiny-rule"></span></p>
-        <div class="name-stage" style={`--name-mask:url("${sitePath('/assets/brand/wordmark.svg')}")`}>
-          <h1 id="hero-title"><span class="sr-only">Shay Chen · 陈乐涵</span><span class="hero-wordmark" aria-hidden="true" set:html={wordmark} /></h1>
-          <button class="name-ink-trigger" type="button" aria-label={locale==='en'?'Stir the ink lettering':'让名字泛起墨光'} aria-pressed="false" hidden></button>
-        </div>
-        <div class="hero-role"><p>{t.role}</p><a class="hero-cv" href={identity.cv} download><span class="sr-only">{t.cv}</span><CvIcon/></a></div>
-        <p class="hero-name">{identity.chineseName}</p>
-        <p class="mono hero-location hero-location-center">{t.location}</p>
+    <div class="voyage" id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <h1 id="hero-title"><span class="sr-only">Shay Chen · 陈乐涵</span><span class="letters" aria-hidden="true" data-fallback={sitePath('/assets/brand/wordmark.svg')} data-texture={sitePath('/assets/brand/name.webp')}><noscript><img class="wordmark" src={sitePath('/assets/brand/wordmark.svg')} width="2119" height="521" alt="" /></noscript></span></h1>
+      <div class="hero-role"><p>{t.role}</p><a class="hero-cv" href={identity.cv} download><span class="sr-only">{t.cv}</span><CvIcon/></a></div>
+      <div class="hero-foot">
+        <p>{identity.chineseName}<br/>{t.location}</p>
+        <p class="hint">{t.hint}</p>
+        <Links t={t} hero />
       </div>
-      <div class="hero-bottom"><div><Links t={t} hero /><div class="hero-direct mono"><a href={`mailto:${identity.email}`}>{identity.email}</a></div></div><a class="scroll-cue mono" href="#abstract"><span>{t.scroll}</span><span aria-hidden="true">↓</span></a></div>
-      <div class="tide-aperture" aria-hidden="true"></div>
-      <div class="tide-caption" aria-hidden="true"><span class="mono">00 / {t.nav[0]}</span><span class="tide-caption-line"></span><span class="mono">{locale === 'en' ? 'A different depth.' : '向更深处。'}</span><p class="tide-motto" lang="zh-CN">自信人生二百年，会当水击三千里。</p></div>
-      <span class="hero-edge mono" aria-hidden="true">墨 / INK STUDY No. 01</span>
+      <p class="subtitle" aria-hidden="true"><span>{en ? 'A different depth.' : '向更深处。'}</span><span lang="zh-CN">自信人生二百年，会当水击三千里。</span></p>
     </section>
     </div>
-    <div class="journal-body" style={`
-      --journal-ink:url("${sitePath('/assets/brand/ink-photo-mobile.webp')}");
-      --journal-dither:url("${sitePath('/assets/brand/ink-dither-1bit.png')}");
-      --journal-waterline:url("${sitePath('/assets/brand/ink-waterline-1bit.png')}");
-      --journal-dissolve:url("${sitePath('/assets/brand/ink-dissolve-mask.png')}")
-    `}>
-      <section id="abstract" class="journal-section abstract-section" data-section={t.nav[0]}>
-        <div class="abstract-grid"><aside class="marginalia"><p class="mono">§ 00 / {t.nav[0]}</p><p>{t.abstractMargin}</p><span class="margin-cross" aria-hidden="true">＋</span></aside>
-        <div class="abstract-copy"><h2 class="ink-heading">{t.abstractTitle}</h2><div class="lead">{t.abstract.split('\n\n').map(paragraph=><p>{paragraph}</p>)}</div><img class="signature" src={sitePath('/assets/brand/signature.svg')} alt="Shay" width="160" height="65" /></div>
-        <Figure class="portrait" name="portrait" alt={t.portraitAlt} caption={t.portraitCaption} number={1} eager />
+
+    <section id="abstract" class="about" data-chapter data-tint=".004 .010 .016">
+      <header><Seal n={0} /><h2 data-enter="surface">{t.abstractTitle.split('\n').map((line,i)=><span style={`--i:${i}`}>{line}{i===0 && '\n'}</span>)}</h2></header>
+      <div class="about-body">
+        <Figure class="portrait" enter="surface" name="portrait" alt={t.portraitAlt} caption={t.portraitCaption} number={1} />
+        <div class="prose" data-enter="surface">{paragraphs(t.abstract).map((p,i)=><p style={`--i:${i}`}>{p}</p>)}<img class="signature" style="--i:5" src={sitePath('/assets/brand/signature.svg')} alt="Shay" width="160" height="59" loading="lazy" /></div>
+      </div>
+    </section>
+
+    <section id="engineering" class="engineering" data-chapter data-tint=".006 .013 .020">
+      <div class="map" data-sheet>
+        <header><Seal n={1} /><h2 data-enter="soak">{t.engineeringTitle}</h2><p data-enter="soak">{t.engineeringAbstract}</p></header>
+        <div class="gantt" role="group" aria-label={t.gantt} data-enter="paint">
+          <div class="months" aria-hidden="true">{t.months.map((m,i)=><span data-month={i+1}>{m}</span>)}</div>
+          {[{ name:'KU Leuven', href:'#education', from:1, to:13, open:true, enters:true, logo:'kuleuven-letters.svg', size:.36, what:en?'Bachelor, Electronics & ICT':'电子与 ICT，本科', when:en?'since 2024':'2024 年至今' },
+            ...jobs.map(e=>({ name:e.company as string, href:`#job-${e.company.toLowerCase()}`, from:e.from as number, to:(e.to??12)+1, open:e.to===null, enters:false, logo:employers[e.company].logo as string, size:employers[e.company].size as number, what:e.role as string, when:short(e.date) }))].map((r,i)=>
+            <a class="stroke-row" href={r.href} style={`--from:${r.from};--to:${r.to};--i:${i};--size:${r.size}`} data-from={r.from} data-to={r.to}>
+              <span class:list={['stroke-name',{late:r.from>9}]}><b>{r.name}</b><span class="stroke-when">{r.what}, {r.when}</span></span>
+              <span class="stroke-ink"><Brush seed={9+i*6} months={r.to-r.from} open={r.open} enters={r.enters} /><Brush seed={9+i*6} months={r.to-r.from} open={r.open} enters={r.enters} wet /><span class="stroke-mark"><img src={sitePath(`/assets/brand/${r.logo}`)} alt="" loading="lazy"/></span></span>
+            </a>)}
+          <p class="gantt-year" aria-hidden="true">2026</p>
         </div>
-      </section>
-      <section id="engineering" class="journal-section" data-section={t.nav[1]}>
-        <div class="journal-waterline" aria-hidden="true"></div>
-        <SectionHead n={1} title={t.engineeringTitle} abstract={t.engineeringAbstract} />
-        <div class="body-grid"><aside class="marginalia"><p>{t.engineeringMargin}</p><span class="margin-cross" aria-hidden="true">＋</span></aside>
-        <div class="wide-copy"><div class="experience-list">{t.experience.map((e)=>{
-          const brand = employers[e.company];
-          return <article class="experience" style={`--brand-color:${brand.color}`}>
-            <div class="experience-date mono"><time>{e.date}</time><span>{e.arrangement}</span><span>{e.place}</span></div>
-            <div class="experience-content"><div class="experience-heading"><a class="experience-company" href={brand.url} target="_blank" rel="noopener noreferrer"><h3>{e.company}</h3><Icon name="arrow" size={16}/></a><img class="experience-logo" src={sitePath(`/assets/brand/${brand.logo}`)} alt={`${e.company} logo`} width="180" height="60" loading="lazy"/></div>
-              <p class="job-role">{e.role}</p>{'headline' in e && <h4 class="experience-story-title">{e.headline}</h4>}
-              {e.text && e.text.split('\n\n').map(paragraph => <p>{paragraph}</p>)}{e.stack && <p class="stack mono">{e.stack}</p>}{e.note && <p class="nda">{e.note}</p>}
+      </div>
+      <div class="jobs">
+        {[...t.experience.map(e=>({ id:`job-${e.company.toLowerCase()}`, name:e.company as string, url:employers[e.company].url as string, logo:employers[e.company].logo as string, color:employers[e.company].color as string, role:e.role as string, when:[e.date,e.arrangement,e.place] as string[], headline:'headline' in e ? e.headline as string : '', text:e.text as string, stack:e.stack as string, note:e.note as string })),
+          { id:'education', name:'KU Leuven', url:'https://www.kuleuven.be/english/', logo:'kuleuven-logo.svg', color:'#54bceb', role:en?'Bachelor of Engineering Technology':'工程技术学士', when:en?['2024 — present','Leuven, Belgium']:['2024 年 — 至今','比利时，鲁汶'], headline:'', text:en?'Electronics & ICT, in progress.':'电子与 ICT，在读。', stack:'', note:'' }].map(j=>
+          <article id={j.id} class="job" style={`--brand:${j.color}`}>
+            <p class="job-when">{j.when.map(w=><span>{w}</span>)}</p>
+            <div class="job-body">
+              <div class="job-head"><h3><a href={j.url} target="_blank" rel="noopener noreferrer">{j.name}<Icon name="arrow" size={17}/></a></h3><img class="job-logo" src={sitePath(`/assets/brand/${j.logo}`)} alt={`${j.name} logo`} width="180" height="60" loading="lazy"/></div>
+              <p class="job-role">{j.role}</p>
+              {j.headline && <h4>{j.headline}</h4>}
+              <div class:list={['job-text',{columns:j.text.length>400}]}>{paragraphs(j.text).map(p=><p>{p}</p>)}</div>
+              {j.stack && <p class="job-stack">{j.stack}</p>}{j.note && <p class="job-note">{j.note}</p>}
             </div>
-          </article>;
-        })}</div><div class="education"><h3 class="education-label mono">{t.educationLabel}</h3>
-          <article class="experience university" style="--brand-color:#54bceb">
-            <div class="experience-date mono"><time>{locale==='en'?'2024 — present':'2024 年 — 至今'}</time><span>{locale==='en'?'Leuven, Belgium':'比利时，鲁汶'}</span></div>
-            <div class="experience-content"><div class="experience-heading"><a class="experience-company" href="https://www.kuleuven.be/english/" target="_blank" rel="noopener noreferrer"><h3>KU Leuven</h3><Icon name="arrow" size={16}/></a><img class="experience-logo" src={sitePath('/assets/brand/kuleuven-logo.svg')} alt="KU Leuven logo" width="159" height="57" loading="lazy"/></div><p class="job-role">{locale==='en'?'Bachelor of Engineering Technology':'工程技术学士'}</p><p>{locale==='en'?'Electronics & ICT · In progress':'电子与 ICT · 在读'}</p></div>
-          </article>
-        </div></div></div>
-      </section>
-      <section id="works" class="journal-section" data-section={t.nav[2]}>
-        <div class="journal-waterline" aria-hidden="true"></div>
-        <SectionHead n={2} title={t.worksTitle} abstract={t.worksAbstract} />
-        <div class="works-list">{t.projects.map((project,index)=><Plate project={project} index={index} t={t} />)}</div>
-        <div class="project-notes">{t.projects.map((p,i)=><details id={`project-${p.id}`} class="project-note"><summary><span class="mono">{['I','II','III'][i]}</span><span>{p.title}</span><span class="plus" aria-hidden="true">＋</span></summary><div class="project-note-body"><div class="project-description">{p.description.split('\n\n').map(paragraph => <p>{paragraph}</p>)}</div><div class="project-facts"><p class="mono">{p.stack}</p><p class="project-award">{p.award}</p><p>{p.context}</p></div><cite>{p.citation}</cite>{p.link && <a class="text-link mono" href={p.link} target="_blank" rel="noopener noreferrer">{locale==='en'?'View project':'查看项目'} ↗</a>}</div></details>)}</div>
-      </section>
-      <section id="recognition" class="journal-section" data-section={t.nav[3]}>
-        <SectionHead n={3} title={t.recognitionTitle} abstract={t.recognitionAbstract} />
-        <div class="body-grid"><aside class="marginalia"><p class="mono">2025—2026</p><p>{locale==='en'?'Two hackathons.\nTwo grand prizes.':'两场黑客松。\n两次总冠军。'}</p></aside><ol class="awards wide-copy">{t.awards.map(([year,title,context],i)=><li tabindex="0"><span class="award-year mono">{year}</span><div><h3>{i<2 ? <a href={`#project-${i===0?'data':'aqua'}`}>{title}</a> : title}</h3><p>{context}</p>{i<2 && <span class="award-project mono">{i===0?'ASK YOUR DATA / 300+ PARTICIPANTS':'AQUA SEAL / MONACO'} <Icon name="down" size={12}/></span>}</div><span class="award-star" aria-hidden="true">✳</span></li>)}</ol></div>
-      </section>
-      <section id="art" class="journal-section art-section" data-section={t.nav[4]}>
-        <div class="journal-waterline" aria-hidden="true"></div>
-        <SectionHead n={4} title={t.artTitle} abstract={t.artAbstract} />
-        <div class="art-layout"><div class="art-copy"><p class="mono">WUHAN, CN / EST. 2023</p><a class="band-logo-link" href={identity.band} target="_blank" rel="noopener noreferrer" aria-label={t.bandVisit}><img src={sitePath('/assets/brand/slow-erosion-logo.png')} width="480" height="144" alt="Slow Erosion"/><Icon name="arrow" size={20}/></a><p class="art-role mono">{t.artRole}</p><p class="band-intro">{t.bandIntro}</p><p class="art-statement">{t.artStatement}</p><p class="art-credit mono">{t.artCredit}</p><a class="text-link mono" href={identity.band} target="_blank" rel="noopener noreferrer">{t.bandVisit} <Icon name="arrow" size={14}/></a></div><Figure class="band-photo" name="band" alt={t.bandAlt} caption={t.bandCaption} number={2} /></div>
-        <div class="early-stage"><div><p class="mono">{t.earlyStage}</p><h3>The Attic</h3><p class="attic-role">{t.atticRole}</p></div><div class="performance-note"><div class="audience-number" aria-hidden="true">500<span>+</span></div><div><p class="mono">{t.audience}</p><p class="attic-text">{t.atticText}</p></div></div></div>
-      </section>
-      <section id="notes" class="journal-section notes-section" data-section={t.nav[5]}>
-        <div class="journal-waterline" aria-hidden="true"></div>
-        <SectionHead n={5} title={t.notesTitle} abstract={t.notesAbstract} />
-        <div class="notes-layout"><div class="notes-aside"><span class="mono">NICE, FRANCE</span><p class="notes-text">{t.notesText}</p><span class="notes-coordinate mono">OFF SCREEN / ON THE COAST</span></div><Figure name="nice" alt={t.niceAlt} caption={t.niceCaption} number={3} /></div>
-      </section>
-      <section id="toolkit" class="journal-section" data-section={t.nav[6]}>
-        <SectionHead n={6} title={t.toolkitTitle} abstract={t.toolkitAbstract} />
-        <div class="toolkit-grid">{skills[locale].map((group,i)=><div class="toolkit-group"><h3 class="mono"><span>{String.fromCharCode(65+i)}.</span> {t.skillLabels[i]}</h3><ul>{group.map(s=><li>{s}</li>)}</ul></div>)}</div>
-      </section>
-      <section id="contact" class="journal-section contact-section" data-section={t.nav[7]}>
-        <SectionHead n={7} title={t.contactTitle} abstract={t.contactAbstract} />
-        <div class="body-grid"><aside class="marginalia"><p>{t.contactMargin}</p></aside><div class="wide-copy"><p class="contact-intro">{t.contactText}</p><div class="email-row"><a href={`mailto:${identity.email}`}>{identity.email}</a><button type="button" id="copy-email" class="mono" data-email={identity.email} data-label={t.copy} data-success={t.copied} data-error={t.copyFailed} hidden>{t.copy}<span aria-hidden="true"> ⧉</span></button></div><p id="copy-status" class="mono" role="status"></p><div class="contact-phones"><PhoneLinks locale={locale}/></div><Links t={t} full /></div></div>
-      </section>
-    </div>
+          </article>)}
+      </div>
+    </section>
+
+    <section id="works" class="works" data-chapter data-seam data-tint=".008 .020 .031">
+      <header><Seal n={2} /><h2 data-enter="crest">{t.worksTitle}</h2><p data-enter="crest">{t.worksNote}<span class="works-private">{t.worksPrivate} <a href="#contact">{t.worksAsk}</a></span></p></header>
+
+      <article id="data" class="work work-data">
+        <div class="work-text"><h3>{data.title}</h3><p class="work-summary">{data.summary}</p><p>{data.description}</p><p class="work-prize">{data.award}<span>{data.context}</span></p><p class="work-stack">{data.stack}</p></div>
+        <div class="exhibit" data-instrument="lineage"><canvas role="img" aria-label={t.lineage.alt}></canvas>
+          <div class="exhibit-notes"><p class="hint">{t.lineage.hint}</p><ol class="steps">{t.lineage.steps.map(([name,text])=><li data-step={name}><strong>{name}</strong> {text}</li>)}</ol></div>
+        </div>
+      </article>
+
+      <article id="newtech" class="work work-newtech">
+        <div class="work-text"><h3>{newtech.title}</h3><p class="work-summary">{newtech.summary}</p><p>{newtech.description}</p><p class="work-status">{newtech.award}<span>{newtech.context}</span></p><p class="work-stack">{newtech.stack}</p></div>
+        <div class="exhibit part-field" data-instrument="field"><canvas role="img" aria-label={t.field.alt}></canvas>
+          {[0,1,2,3,4,5].map(i=><button type="button" class="probe" data-probe={i} aria-label={`${t.field.probe} ${i+1}`}></button>)}
+          <div class="exhibit-notes"><p class="hint">{t.field.hint}</p><div class="readout"><p>{t.field.error} <output data-error></output></p><button type="button" data-solve>{t.field.solve}</button><button type="button" data-scatter>{t.field.scatter}</button></div></div></div>
+        <div class="exhibit part-board" data-instrument="board"><canvas role="img" aria-label={t.board.alt} data-layers={t.board.layers.join('|')}></canvas><p class="hint">{t.board.hint}</p></div>
+      </article>
+
+      <article id="leuvo" class="work work-leuvo">
+        <div class="work-text"><h3>{leuvo.title}</h3><p class="work-summary">{leuvo.summary}</p><p>{leuvo.description}</p><p class="work-status">{leuvo.award}<span>{leuvo.context}</span></p><p class="work-link"><a href={identity.leuvo} target="_blank" rel="noopener noreferrer">{'linkText' in leuvo && leuvo.linkText}<Icon name="arrow" size={15}/></a></p></div>
+        <div class="exhibit record" data-instrument="record" data-waiting={t.record.waiting} data-sealed={t.record.sealed} data-broken={t.record.broken} data-changed={t.record.changed} data-signed={t.record.signed}>
+          <figure class="record-photo"><canvas tabindex="0" role="img" aria-label={t.record.alt}></canvas><figcaption>{t.record.copy}</figcaption></figure>
+          <div class="record-side">
+            {(['sender','receiver'] as const).map(k=><div class="account"><p><strong>{t.record[k]}</strong><q>{t.record[`${k}Note`]}</q></p><button type="button" data-sign={k} aria-label={`${t.record.sign}, ${t.record[k]}`}>{t.record.sign}</button><svg class="scrawl" viewBox="0 0 120 40" aria-hidden="true"><path pathLength="1" d={k==='sender'?'M4 28C14 6 24 4 20 24S34 34 40 18s10 14 18 2 8 14 20 4 14-10 36-6':'M6 12c8-6 18-4 14 8S8 34 16 30 34 8 40 12s-8 20 2 18 12-16 20-12-2 14 10 10 20-14 42-10'}/></svg></div>)}
+            <div class="fingerprint"><canvas data-print aria-hidden="true"></canvas><p role="status" data-state></p></div>
+            <button type="button" data-restore hidden>{t.record.restore}</button>
+          </div>
+          <p class="hint">{t.record.hint}</p><p class="fine">{t.record.note}</p>
+        </div>
+      </article>
+
+      <article id="aqua" class="work work-aqua">
+        <div class="work-text"><h3>{aqua.title}</h3><p class="work-summary">{aqua.summary}</p><p>{aqua.description}</p><p class="work-prize">{aqua.award}<span>{aqua.context}</span></p><p class="work-stack">{aqua.stack}</p></div>
+        <div class="exhibit" data-instrument="seal"><canvas tabindex="0" role="img" aria-label={`${t.seal.alt} ${t.seal.hint}`}></canvas>
+          <div class="exhibit-notes"><p class="hint">{t.seal.hint}</p>
+            <div class="seal-read"><p role="status">{t.seal.score} <output data-score></output></p><button type="button" data-damage>{t.seal.damage}</button><button type="button" data-restore>{t.seal.restore}</button></div>
+            <p class="fine">{t.seal.note}</p></div>
+        </div>
+      </article>
+
+      <article id="knoqs" class="work work-knoqs">
+        <div class="work-text"><h3>{knoqs.title}</h3><p class="work-summary">{knoqs.summary}</p><p>{paragraphs(knoqs.description)[1]}</p><p class="work-stack">{knoqs.award}. {knoqs.context}</p></div>
+        <div class="gate" data-instrument="gate" data-released={t.gate.released} data-withheld={t.gate.withheld} data-why={t.gate.why} data-source-label={t.gate.source} data-names="Sweco DataCamp KNOQS Aqua Collibra Attic Erosion Leuven">
+          <form hidden><label for="question">{t.gate.label}</label><div class="ask"><input id="question" type="text" autocomplete="off" maxlength="120" /><button type="submit">{t.gate.ask}</button></div></form>
+          <div class="samples">{t.gate.samples.map(q=><button type="button" data-ask>{q}</button>)}</div>
+          <div class="ruling" aria-live="polite"><p class="verdict" data-verdict></p><blockquote data-quote></blockquote><p><a data-source href="#top" hidden></a></p></div>
+          <div class="evidence"><p>{t.gate.evidence} <output data-found></output>, {t.gate.needed} 60%</p><div class="meter" aria-hidden="true"><i data-meter></i></div></div>
+          <p class="fine">{t.gate.note}</p>
+          <script type="application/json" is:inline set:html={JSON.stringify(passages).replace(/</g,'\\u003c')} />
+        </div>
+      </article>
+
+    </section>
+
+    <section id="awards" class="awards" data-chapter data-tint=".012 .008 .002" data-instrument="gild">
+      <div class="awards-stage"><canvas aria-hidden="true"></canvas>
+        <header><Seal n={3} /><h2 data-enter="lamp">{t.awardsTitle}</h2></header>
+        <ol class="cards">{t.awards.map(a=><li class="card" data-figure={a.figure}>
+          <p class="card-event">{a.event}{a.year && <span>{a.year}</span>}</p>
+          <h3>{a.titles.map(title=><span class="gold">{title}</span>)}</h3>
+          {a.detail && <p class="card-detail">{a.detail}</p>}{a.href && <p class="card-link"><a href={a.href}>{a.project}</a></p>}
+        </li>)}</ol>
+      </div>
+    </section>
+
+    <section id="writing" class="writing" data-chapter data-tint=".016 .013 .009">
+      <header><Seal n={4} /><h2 data-enter="unroll">{t.writingTitle}</h2><p data-enter="soak">{t.writingNote}</p></header>
+      {t.papers.map((w,i)=><article id={`paper-${w.id}`} class:list={['paper',{flip:i%2===1}]}>
+        <div class="paper-figure" data-instrument="frontis" data-figure={w.figure}><canvas role="img" aria-label={w.alt}></canvas><p class="hint">{w.hint}</p></div>
+        <div class="paper-slip"><h3 lang="en">{w.title}</h3><p class="paper-sub" lang="en">{w.sub}</p><p class="paper-lead">{w.lead}</p><p class="paper-meta">{w.meta}</p>
+          <p class="paper-actions"><a class="paper-read" href={sitePath(`/writing/${w.slug}/`)} data-read={w.id}>{t.reader.read}</a><a href={sitePath(`/writing/${w.slug}/`)}>{t.reader.page}</a>{w.pdf && <a href={sitePath(w.pdf)} download>{t.reader.pdf}</a>}</p></div>
+      </article>)}
+      <div class="reader" data-reader data-of={t.reader.of} hidden>
+        <div class="reader-bar"><p class="reader-title" lang="en"></p><details><summary>{t.reader.contents}</summary><ol lang="en"></ol></details><button type="button" data-close>{t.reader.close}</button></div>
+        <div class="roll"><i class="rod" aria-hidden="true"></i><div class="sheet" tabindex="0" role="region" aria-label={t.reader.region}><div class="text" lang="en"></div></div><i class="rod" aria-hidden="true"></i><aside class="gloss" lang="en" aria-live="polite" hidden></aside></div>
+        <div class="reader-foot"><button type="button" data-back>{t.reader.back}</button><span class="reader-line" aria-hidden="true"><i></i></span><p data-place></p><button type="button" data-on>{t.reader.on}</button></div>
+      </div>
+    </section>
+
+    <section id="art" class="music" data-chapter data-slit data-tint=".030 .018 .010">
+      <header class="music-head"><Seal n={5} /><h2 data-enter="hit">{t.artTitle}</h2></header>
+      <div class="strings" data-instrument="strings"><canvas aria-hidden="true"></canvas>
+        <div class="frets" role="group" aria-label={t.strings.pluck}>{notes.map(([name,label])=><button type="button" data-string aria-label={`${t.strings.pluck} ${name}`}>{label}</button>)}</div>
+        <div class="strings-foot"><p class="hint">{t.strings.hint}</p>
+          <div class="amp" hidden><button type="button" data-sound data-on={t.strings.on} data-off={t.strings.off} aria-pressed="false">{t.strings.on}</button><button type="button" data-riff data-on={t.strings.riff} data-off={t.strings.stop}>{t.strings.riff}</button><button type="button" data-mute aria-pressed="false">{t.strings.mute}</button><label class="gain"><span>{t.strings.gain}</span><input type="range" min="0" max="10" step="0.5" value="7" data-gain /></label></div></div>
+      </div>
+      <div class="band">
+        <div class="band-text">
+          <a class="band-logo" href={identity.band} target="_blank" rel="noopener noreferrer" aria-label={t.bandVisit}><img src={sitePath('/assets/brand/slow-erosion-logo.png')} width="1800" height="536" alt="Slow Erosion" loading="lazy"/></a>
+          <p class="band-role">{t.artRole}</p>
+          <p>{t.bandIntro}</p>
+          <p class="statement">{t.artStatement}</p>
+          <p class="fine">{t.artCredit}</p>
+          <p class="attic"><strong>The Attic.</strong> {t.atticText}</p>
+        </div>
+        <div class="band-figure" data-instrument="erosion"><Figure name="band" alt={t.bandAlt} caption={t.bandCaption} number={2} /><canvas aria-hidden="true"></canvas></div>
+      </div>
+    </section>
+
+    <section id="toolkit" class="toolkit" data-chapter data-tint=".010 .014 .022">
+      <header><Seal n={6} /><h2 data-enter="taut">{t.toolkitTitle}</h2><p data-enter="taut">{t.toolkitAbstract}</p></header>
+      <div class="rigging" data-instrument="rigging" data-loose={t.toolkitLoose}><canvas aria-hidden="true"></canvas>
+        <div class="tools-side">{tools.map((group,i)=><div class="toolkit-group"><h3>{t.skillLabels[i]}</h3><ul>{group.map(({term,refs})=><li data-tool data-refs={refs.map(r=>r.name).join('|')}><span class="tool-name" tabindex="0">{term}</span>{refs.length>0 && <span class="tool-refs">{refs.map((r,k)=><Fragment>{k>0 && ', '}<a href={r.href}>{r.name}</a></Fragment>)}</span>}</li>)}</ul></div>)}</div>
+        <ul class="holds">{holds.map(h=><li data-hold={h.name}><a href={h.href}>{h.name}</a></li>)}</ul>
+        <p class="rig-note hint" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section id="contact" class="shore" data-chapter data-dawn data-tint=".008 .026 .030">
+      <div id="notes" class="shore-photo"><Figure name="nice" alt={t.niceAlt} caption={t.niceCaption} number={3} /></div>
+      <div class="shore-text">
+        <p class="notes-text" data-enter="dawn">{t.notesText}</p>
+        <header><Seal n={7} /><h2 data-enter="dawn">{t.contactTitle}</h2></header>
+        <p class="contact-intro" data-enter="dawn">{t.contactText}</p>
+        <p class="email"><a href={`mailto:${identity.email}`}>{identity.email}</a></p>
+        <p class="copy-row"><button type="button" id="copy-email" data-email={identity.email} data-success={t.copied} data-error={t.copyFailed} hidden>{t.copy}</button><span id="copy-status" role="status"></span></p>
+        <PhoneLinks locale={locale}/>
+        <Links t={t} full />
+      </div>
+    </section>
   </main>
-  <footer class="footer"><div class="footer-top"><p class="closing ink-heading">{t.footerLine}</p><div class="footer-marks"><img src={sitePath('/assets/brand/signature.svg')} alt="Shay" width="160" height="65" /><img src={sitePath('/assets/brand/portrait-cutout-128.webp')} alt={locale==='en'?'Shay Chen line portrait':'陈乐涵简笔肖像'} width="58" height="58" /></div></div><Links t={t} /><div class="footer-contact mono"><a href={`mailto:${identity.email}`}><Icon name="mail" size={14}/>{identity.email}</a></div><div class="colophon mono"><p>© 2026 SHAY CHEN / 陈乐涵<br/>{t.colophon}</p><p>{t.updated} {identity.updated}<br/><a href="#top">{t.top} ↑</a></p></div></footer>
-  <script src="../scripts/journal.ts"></script>
+
+  <footer>
+    <p class="closing">{t.footerLine}</p>
+    <div class="colophon"><p>© 2026 Shay Chen / 陈乐涵<br/>{t.colophon}</p><p>{t.updated} {identity.updated}<br/><a href="#top">{t.top}</a></p><img src={sitePath('/assets/brand/portrait-cutout-128.webp')} alt="" width="58" height="58" loading="lazy" /></div>
+  </footer>
+  <script src="../scripts/page.ts"></script>
 </body>
 </html>

@@ -1,0 +1,45 @@
+---
+/**
+ * One brush stroke, generated at build time. Same seed, same stroke.
+ * dry: a brush running out of ink, all hairs. wet: the same gesture made again with a loaded brush.
+ */
+interface Props { seed: number; months: number; open?: boolean; enters?: boolean; wet?: boolean }
+const { seed, months, open = false, enters = false, wet: loaded = false } = Astro.props;
+let state = seed * 7919 + 13;
+const rand = () => ((state = (state * 48271) % 2147483647) / 2147483647);
+const W = Math.round(months * 100), H = 64, hairs = loaded ? 11 : 30;
+const paths: string[] = [], bare: string[] = [];
+const bow = (x: number) => Math.sin((x / W) * Math.PI) * -3.2 + Math.sin(x * .011 + seed) * 1.5;
+if (loaded) {
+  // The body of the stroke: pressed at the start, swelling where the hand slows, lifted at the end.
+  const press = (x: number) => 25.5 + 3.4 * Math.sin(x * .0062 + seed) + 1.6 * Math.sin(x * .021 + seed * 2);
+  const start = enters ? -8 : 6, end = open ? W + 12 : W - 26, top: string[] = [], low: string[] = [];
+  for (let x = start; x <= end; x += 22) {
+    const nib = enters ? 1 : Math.min(1, .52 + Math.sqrt(Math.max(0, x - start)) * .075), lift = open ? 1 : Math.min(1, .30 + Math.sqrt(Math.max(0, end - x)) * .085);
+    const half = press(x) * nib * lift, y = H / 2 + bow(x);
+    top.push(`${x.toFixed(0)} ${(y - half + (rand() - .5) * 1.5).toFixed(1)}`); low.unshift(`${x.toFixed(0)} ${(y + half + (rand() - .5) * 1.9).toFixed(1)}`);
+  }
+  paths.push(`M${top.join('L')}L${low.join('L')}Z`);
+  const lens = (list: string[], a: number, b: number, y: number, t: number) => { const m = (a + b) / 2; list.push(`M${a.toFixed(0)} ${(y + bow(a)).toFixed(1)}Q${m.toFixed(0)} ${(y + bow(m) - t).toFixed(1)} ${b.toFixed(0)} ${(y + bow(b)).toFixed(1)}Q${m.toFixed(0)} ${(y + bow(m) + t).toFixed(1)} ${a.toFixed(0)} ${(y + bow(a)).toFixed(1)}Z`); };
+  // Even a loaded brush leaves paper showing: fine splits, more of them as the ink goes. None where the mark will sit.
+  for (let i = 0, n = 7 + months * 3; i < n; i++) { const a = 250 + Math.sqrt(rand()) * (W - 250), run = 50 + rand() * 210 * (a / W); if (a > W - 20) continue; lens(bare, a, Math.min(W + 6, a + run), 9 + rand() * 46, .5 + rand() * 1.15 * (.4 + a / W)); }
+  // And stray hairs along both edges.
+  for (let i = 0, n = 6 + months * 2; i < n; i++) { const a = rand() * W * .92, up = rand() > .5; lens(paths, a, a + 40 + rand() * 170, up ? 3.5 + rand() * 4 : 56.5 + rand() * 4, .8 + rand() * 1.2); }
+}
+for (let i = 0; i < hairs; i++) {
+  const v = i / (hairs - 1), y = 7 + v * (H - 14), edge = Math.abs(v - .5) * 2;
+  const thick = (1.9 + rand() * 1.7) * (1 - edge * .35) * (loaded ? 1.5 : 1);
+  let x = loaded ? Math.max(0, W - 150 - rand() * 60) : enters ? 0 : 3 + Math.pow(edge, 2) * 15 + rand() * 7;
+  const tail = open ? W + 10 : W - 4 - Math.pow(rand(), 1.6) * Math.min(130, W * .3) * (loaded ? .3 : 1) - edge * 14;
+  // Ink runs out along the stroke: the later the hair, the more often it lifts off the paper.
+  while (x < tail) {
+    const at = x / W, wet = (open ? 1.05 : 1.2) - at * (open ? .95 : .55) + (enters && at < .06 ? -.5 : 0);
+    const run = Math.min(tail - x, (60 + rand() * 300) * Math.max(.08, wet));
+    const a = x, b = x + run, m = (a + b) / 2, t = thick * (.65 + .5 * wet);
+    const ya = y + bow(a), yb = y + bow(b), ym = y + bow(m) + (rand() - .5) * 1.2;
+    paths.push(`M${a.toFixed(0)} ${ya.toFixed(1)}Q${m.toFixed(0)} ${(ym - t).toFixed(1)} ${b.toFixed(0)} ${yb.toFixed(1)}Q${m.toFixed(0)} ${(ym + t).toFixed(1)} ${a.toFixed(0)} ${ya.toFixed(1)}Z`);
+    x = b - run * .12 + (rand() > wet - .12 ? rand() * 46 * (1.25 - Math.min(1, wet)) + 4 : -2);
+  }
+}
+---
+<svg class:list={['brush', { wet: loaded }]} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true"><path d={paths.join('')} />{loaded && <path class="bare" d={bare.join('')} />}</svg>

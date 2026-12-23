@@ -2,12 +2,11 @@
 import { identity, type Copy } from '../i18n/content';
 import Icon from './Icon.astro';
 interface Props { t: Copy; full?: boolean; hero?: boolean }
-const { t, full = false, hero = false } = Astro.props;
+const { t, full = false } = Astro.props;
 ---
-<div class:list={['links', { 'links-full': full }]}>
-  <a href={identity.linkedin} target="_blank" rel="noopener noreferrer"><Icon name="linkedin"/>LinkedIn <span class="link-out" aria-hidden="true">↗</span></a>
-  <a href={identity.github} target="_blank" rel="noopener noreferrer"><Icon name="github"/>GitHub <span class="link-out" aria-hidden="true">↗</span></a>
-  {!hero && <a href={identity.cv} download><Icon name="download"/>{t.cv}</a>}
-  <a href={`mailto:${identity.email}`}><Icon name="mail"/>{t.email}</a>
-  {full && <a href={identity.cv} target="_blank" rel="noopener noreferrer">{t.view} <Icon name="arrow" size={14}/></a>}
-</div>
+<p class="links">
+  <a href={identity.linkedin} target="_blank" rel="noopener noreferrer"><Icon name="linkedin"/><span class="link-word">LinkedIn</span><Icon name="arrow" size={12}/></a>
+  <a href={identity.github} target="_blank" rel="noopener noreferrer"><Icon name="github"/><span class="link-word">GitHub</span><Icon name="arrow" size={12}/></a>
+  {!full && <a href={`mailto:${identity.email}`}><Icon name="mail"/><span class="link-word">{t.email}</span></a>}
+  {full && <a href={identity.cv} download><Icon name="download"/><span class="link-word">{t.cv}</span></a>}
+</p>

@@ -1,0 +1,31 @@
+---
+import PrivacyMeta from '../../components/PrivacyMeta.astro';
+import { sitePath } from '../../lib/url';
+import { copy, identity } from '../../i18n/content';
+import will from '../../papers/will.html?raw';
+import degree from '../../papers/degree.html?raw';
+import '@fontsource/instrument-serif/latin-400.css';
+import '@fontsource/newsreader/latin-400.css';
+import '@fontsource/newsreader/latin-ext-400.css';
+import '@fontsource/newsreader/latin-400-italic.css';
+import '../../styles/main.css';
+const text: Record<string, string> = { will, degree };
+export function getStaticPaths() { return copy.en.papers.map(paper => ({ params: { slug: paper.slug }, props: { paper } })); }
+const { paper } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" /><PrivacyMeta /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>{paper.title} — {identity.name}</title><meta name="description" content={paper.lead} /><meta name="theme-color" content="#E1DCD0" />
+  <link rel="icon" href={sitePath('/assets/brand/portrait-cutout-32.png')} type="image/png" sizes="32x32" />
+  <link rel="stylesheet" href={sitePath('/assets/brand/en-fonts.css')} />
+</head>
+<body class="paper-page">
+  <main>
+    <nav aria-label="Site"><a href={sitePath('/en/#writing')}>{identity.name}</a> <a href={sitePath('/zh/#writing')} lang="zh-CN">中文</a></nav>
+    <header><h1>{paper.title}</h1><p class="paper-sub">{paper.sub}</p><p class="paper-meta">{paper.meta}{paper.pdf && <Fragment> <a href={sitePath(paper.pdf)} download>Download PDF</a></Fragment>}</p></header>
+    <article class="text" set:html={text[paper.id]} />
+  </main>
+</body>
+</html>

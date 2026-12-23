@@ -15,7 +15,7 @@ robots file is served at the correct location automatically.
 Astro generates a Content Security Policy with script hashes during the build.
 Scripts, fonts, images and network requests are restricted to local resources
 (images/fonts also allow data URLs). Inline style attributes remain enabled for
-GSAP animations and theme variables. Email and phone numbers are omitted from
+the timeline's month positions. Email and phone numbers are omitted from
 structured metadata. The public CV contains no phone numbers. The contact section
 creates dial links on request from encoded values. Automated browsers can also
 activate this control or decode those values.

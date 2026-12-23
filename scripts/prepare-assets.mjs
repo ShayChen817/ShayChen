@@ -8,7 +8,6 @@ const images = join(root, 'public/assets/img');
 await mkdir(brand, {recursive:true});
 await mkdir(images, {recursive:true});
 // Preserve the approved calligraphy and portrait. Re-trace explicitly with the trace scripts.
-const wordmark = await readFile(join(brand, 'wordmark.svg'));
 const portrait = await readFile(join(root,'art-source/portrait-cutout.png'));
 // A geometric icon boundary removes residual extraction flecks outside the paper disk.
 const portraitIcon = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1254" height="1254" viewBox="0 0 1254 1254"><defs><clipPath id="disk"><circle cx="624" cy="617" r="555"/></clipPath></defs><image width="1254" height="1254" clip-path="url(#disk)" href="data:image/png;base64,${portrait.toString('base64')}"/></svg>`);
@@ -30,16 +29,6 @@ if (!process.argv.includes('--brand-only')) for (const [name,file] of [['portrai
     ]);
   }
 }
-const hero = join(root,'art-source/hero-ink-final.png');
-await sharp(hero).webp({quality:94,effort:6}).toFile(join(brand,'ink-photo.webp'));
-const meta=await sharp(hero).metadata();
-const mobileWidth=Math.round(meta.height*9/16);
-await sharp(hero).extract({left:Math.round((meta.width-mobileWidth)*.66),top:0,width:mobileWidth,height:meta.height}).webp({quality:92,effort:6}).toFile(join(brand,'ink-photo-mobile.webp'));
-const wordmarkPng = await sharp(wordmark).resize(1030).png().toBuffer();
-for (const locale of ['en','zh']) {
-  const role = locale==='en' ? 'ENGINEER · GUITARIST' : '工程师 · 吉他手';
-  const text = `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg"><text x="85" y="85" fill="#A39E93" font-family="monospace" font-size="15" letter-spacing="3">A JOURNAL PRINTED IN INK</text><text x="85" y="470" fill="#E6E1D6" font-family="Microsoft YaHei,monospace" font-size="21">${role}</text><text x="85" y="550" fill="#A39E93" font-family="Microsoft YaHei,monospace" font-size="14">LEUVEN, BELGIUM · SHAY CHEN / 陈乐涵</text></svg>`;
-  await sharp(hero).resize(1200,630).composite([{input:wordmarkPng,left:85,top:165},{input:Buffer.from(text),left:0,top:0}]).jpeg({quality:88}).toFile(join(brand,`og-${locale}.jpg`));
-}
+// The hero and the share images are rendered by the site itself: see scripts/share-images.mjs.
 await copyFile(join(root,'../ShayChen_CV.pdf'), join(root,'public/assets/ShayChen_CV.pdf'));
-console.log('Prepared portrait brand icons, ink backgrounds, share images and latest CV; photo variants regenerated unless --brand-only.');
+console.log('Prepared portrait icons and latest CV; photo variants regenerated unless --brand-only.');

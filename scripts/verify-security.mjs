@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
 const base = (process.env.TEST_URL || 'http://127.0.0.1:4321').replace(/\/$/, '');
-const browser = await chromium.launch({ channel: 'msedge', headless: true });
+const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME, args } : { channel: 'msedge', args });
 try {
   for (const route of ['en/', 'zh/', 'cv/', '']) {
     const context = await browser.newContext();
@@ -27,7 +28,7 @@ try {
       const schema = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
       assert.equal(schema.email, undefined);
       assert.equal(schema.telephone, undefined);
-      await page.waitForSelector('#ink-canvas.ready');
+      await page.waitForSelector('html.sea-live');
       assert.deepEqual(await page.evaluate(() => window.cspViolations), [], 'Legitimate content blocked');
       // An injected inline script and event handler must both be refused.
       await page.evaluate(() => {

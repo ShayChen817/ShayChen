@@ -1,57 +1,50 @@
-"""Subset locally installed Fontsource CJK shards to this site's actual copy."""
-import pathlib, re
-from fontTools import subset
+"""Subset the CJK faces to this site's actual copy: one woff2 per family.
+
+Run after changing any Chinese text, once scripts/han-usage.mjs has read the built pages.
+Needs fonttools and brotli.
+"""
+import io, json, pathlib, re
+from fontTools import merge, subset
 from fontTools.ttLib import TTFont
 
 root = pathlib.Path(__file__).resolve().parent.parent
 target = root / 'public' / 'assets' / 'brand' / 'fonts'
 target.mkdir(parents=True, exist_ok=True)
-text = ''.join(p.read_text(encoding='utf-8') for p in (root/'src').rglob('*') if p.suffix in ('.ts','.astro'))
-codepoints = {ord(c) for c in text}
+# Latin comes from Instrument Serif and Newsreader; each of these faces only carries what it is asked to draw.
+usage = json.loads((root / 'scripts' / 'han-usage.json').read_text(encoding='utf-8'))
 css = []
-for package, family in [('noto-serif-sc','Noto Serif SC'),('lxgw-wenkai','LXGW WenKai')]:
-    folder = root/'node_modules'/'@fontsource'/package
-    sheet = folder / '400.css'
-    if package == 'lxgw-wenkai':
-        folder = root/'node_modules'/'lxgw-wenkai-webfont'
-        sheet = folder/'lxgwwenkai-regular.css'
-    if not sheet.exists(): sheet = folder/'500.css'
-    if not sheet.exists(): sheet = folder/'index.css'
-    if not sheet.exists():
-        print('Missing font package CSS:', package)
-        continue
-    raw = sheet.read_text(encoding='utf-8')
-    for block in re.findall(r'@font-face\s*\{(.*?)\}',raw,re.S):
-        match = re.search(r'url\([\"\']?([^\"\')]+\.woff2)[\"\']?\)',block)
-        if not match: continue
-        source = folder/match.group(1).strip('\"\'')
-        dest = target/source.name
-        font = TTFont(source)
-        available = set().union(*(set(table.cmap) for table in font['cmap'].tables))
-        used = available & codepoints
-        if not used: font.close();continue
-        cached = False
-        if dest.exists():
-            existing = TTFont(dest)
-            cached = used.issubset(set(existing.getBestCmap()))
-            existing.close()
-        if not cached:
-            # The source WenKai includes large legacy AAT shaping tables.
-            # Horizontal display text here needs none of these layout tables.
-            if package == 'lxgw-wenkai':
-                for tag in ['morx','feat','prop','bsln','BASE','FFTM','GSUB','GPOS','GDEF']:
-                    if tag in font: del font[tag]
-            options = subset.Options()
-            options.flavor = 'woff2'
-            options.layout_features = []
-            options.layout_closure = False
-            sub = subset.Subsetter(options=options)
-            sub.populate(unicodes=used)
-            sub.subset(font)
-            font.save(dest)
-        font.close()
-        ranges = ','.join(f'U+{c:X}' for c in sorted(used))
-        css.append(f"@font-face{{font-family:'{family}';font-style:normal;font-weight:400;font-display:swap;src:url('./fonts/{dest.name}') format('woff2');unicode-range:{ranges};}}")
-    print(f'Prepared {family}', flush=True)
-(target.parent/'zh-fonts.css').write_text('\n'.join(css),encoding='utf-8')
-print(f'Subset {len(css)} shards: {sum(p.stat().st_size for p in target.glob("*.woff2")):,} bytes')
+for sheet, family, name in [
+    (root / 'node_modules/@fontsource/noto-serif-sc/400.css', 'Noto Serif SC', 'noto-serif-sc'),
+    (root / 'node_modules/lxgw-wenkai-webfont/lxgwwenkai-regular.css', 'LXGW WenKai', 'lxgw-wenkai'),
+]:
+    parts, left = [], {ord(c) for c in usage['zh'][family]}
+    for url in re.findall(r'url\(["\']?([^"\')]+\.woff2)', sheet.read_text(encoding='utf-8')):
+        font = TTFont(sheet.parent / url)
+        used = set(font.getBestCmap()) & left
+        if not used:
+            font.close(); continue
+        left -= used
+        for tag in ['morx', 'feat', 'prop', 'bsln', 'BASE', 'FFTM', 'GSUB', 'GPOS', 'GDEF', 'vhea', 'vmtx', 'VORG', 'STAT', 'DSIG', 'kern', 'gasp', 'cvt ', 'fpgm', 'prep']:
+            if tag in font: del font[tag]
+        options = subset.Options(layout_features=[], layout_closure=False, hinting=False, notdef_outline=True)
+        options.drop_tables += ['meta']
+        cut = subset.Subsetter(options=options); cut.populate(unicodes=used); cut.subset(font)
+        font.flavor = None
+        buffer = io.BytesIO(); font.save(buffer); buffer.seek(0); parts.append(buffer)
+    merged = merge.Merger().merge(parts) if len(parts) > 1 else TTFont(parts[0])
+    merged.flavor = 'woff2'
+    out = target / f'{name}.woff2'
+    merged.save(out)
+    have = sorted(merged.getBestCmap())
+    ranges = ','.join(f'U+{c:X}' for c in have)
+    css.append(f"@font-face{{font-family:'{family}';font-style:normal;font-weight:400;font-display:swap;src:url('./fonts/{out.name}') format('woff2');unicode-range:{ranges};}}")
+    print(f'{family}: {len(have)} glyphs from {len(parts)} shards, {out.stat().st_size:,} bytes; missing {"".join(chr(c) for c in sorted(left))!r}')
+(target.parent / 'zh-fonts.css').write_text('\n'.join(css), encoding='utf-8')
+
+# The English page shows a name, a line of verse and a seal in Chinese, so it gets a face with just those.
+few = usage['en']['LXGW WenKai'] + usage['en']['Noto Serif SC']
+font = TTFont(target / 'lxgw-wenkai.woff2')
+cut = subset.Subsetter(options=subset.Options(layout_features=[], hinting=False)); cut.populate(text=few); cut.subset(font)
+have = sorted(font.getBestCmap()); font.flavor = 'woff2'; font.save(target / 'name.woff2')
+(target.parent / 'en-fonts.css').write_text(f"@font-face{{font-family:'LXGW WenKai';font-style:normal;font-weight:400;font-display:swap;src:url('./fonts/name.woff2') format('woff2');unicode-range:{','.join(f'U+{c:X}' for c in have)};}}\n", encoding='utf-8')
+print('English page:', len(have), 'glyphs,', (target / 'name.woff2').stat().st_size, 'bytes; missing', repr(''.join(sorted(c for c in few if ord(c) not in have))))

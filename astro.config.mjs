@@ -20,7 +20,7 @@ export default defineConfig({
         "img-src 'self' data:",
         "font-src 'self' data:"
       ],
-      // GSAP and the theme set style attributes at runtime. Script execution
+      // The page sets style attributes at runtime. Script execution
       // still requires same-origin files or Astro's build-generated hashes.
       styleDirective: {
         resources: [
@@ -30,5 +30,12 @@ export default defineConfig({
       }
     }
   },
-  vite: { build: { assetsInlineLimit: 2048 } }
+  vite: {
+    build: { assetsInlineLimit: 2048 },
+    plugins: [{
+      // Shader comments and indentation are for people. Line breaks stay, because the preprocessor needs them.
+      name: 'plain-shaders', enforce: 'pre',
+      transform: (code, id) => /sea\/shaders\.ts$/.test(id) ? { code: code.replace(/^\s*\/\/.*\n/gm, '').replace(/[ \t]+\/\/ .*$/gm, '').replace(/^[ \t]+/gm, '').replace(/\n{2,}/g, '\n'), map: null } : undefined
+    }]
+  }
 });
