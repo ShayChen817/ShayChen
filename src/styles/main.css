@@ -671,3 +671,31 @@ html:not(.sea-whole) .map{background:var(--paper)}
 }
 @media(prefers-reduced-motion:reduce){.sheet,.rod,.reader{transition:none!important}}
 @media print{.paper-figure,.reader{display:none!important}}
+
+/* ---------- The first drop. Seen from above: it falls away from the eye, lands, and soaks until the sea is ready ---------- */
+.steep{display:none}
+.steeping .steep{--beat:2.8s;position:fixed;z-index:30;inset:0;display:block;overflow:hidden;background:#E1DCD0;pointer-events:none;animation:steep-out .8s 14s both}
+.steep>*{position:absolute;left:50%;top:46%;will-change:transform,opacity}
+.blot{width:46vmin;height:46vmin;max-width:none;margin:-23vmin 0 0 -23vmin;animation:soak-in 12s .84s both}
+.bead,.shade{width:3.4vmin;height:3.4vmin;margin:-1.7vmin 0 0 -1.7vmin;border-radius:50%}
+.bead{background:radial-gradient(circle at 34% 28%,#c9d6e0 0 5%,#3c4857 13%,#10141b 42%,#07090d 72%,#2a333e 100%);animation:bead var(--beat) infinite both}
+.shade{background:radial-gradient(circle,rgb(38 36 32/.42),transparent 68%);animation:shade var(--beat) infinite both}
+.ring{width:30vmin;height:30vmin;margin:-15vmin 0 0 -15vmin;border-radius:50%;border:1.5px solid rgb(74 84 96/.55);box-shadow:0 0 0 5px rgb(255 252 244/.20),inset 0 0 0 5px rgb(255 252 244/.14);animation:ring var(--beat) infinite both}
+.ring.late{animation-delay:.2s}
+@keyframes bead{0%{opacity:0;transform:scale(5.2);animation-timing-function:cubic-bezier(.5,0,.9,.6)}8%{opacity:1}29%{opacity:1;transform:scale(.8)}30.5%{opacity:0;transform:scale(1.5,1.4)}100%{opacity:0;transform:scale(1.5)}}
+@keyframes shade{0%{opacity:0;transform:translate(11vmin,15vmin) scale(7);animation-timing-function:cubic-bezier(.5,0,.9,.6)}29%{opacity:1;transform:none}31%,100%{opacity:0;transform:none}}
+@keyframes ring{0%,29.5%{opacity:0;transform:scale(.06)}31%{opacity:.9;transform:scale(.10);animation-timing-function:cubic-bezier(.12,.6,.3,1)}78%,100%{opacity:0;transform:scale(1.7)}}
+@keyframes soak-in{0%{opacity:0;transform:scale(.05)}1%{opacity:1;transform:scale(.13) rotate(-5deg);animation-timing-function:cubic-bezier(.1,.6,.3,1)}14%{transform:scale(.46) rotate(-3deg);animation-timing-function:cubic-bezier(.2,.4,.5,1)}100%{opacity:1;transform:scale(1)}}
+@keyframes steep-out{to{opacity:0;visibility:hidden}}
+/* The words wait for the ink. This hold runs out by itself, so a script that never comes cannot hide them. */
+.steeping :is(.masthead,.rail,.hero-role>p,.hero-foot){animation:hold 14.4s steps(1,end)}
+.steeping.surfaced :is(.masthead,.rail,.hero-role>p,.hero-foot){animation:rise 1.5s ease-out backwards}
+.steeping.surfaced .hero-foot{animation-delay:.25s}
+@keyframes hold{0%,100%{opacity:0}}
+@keyframes rise{from{opacity:0}}
+/* From here the shader paints the paper and the stain. */
+.soaking .steep{background:none}
+.soaking :is(.bead,.shade,.ring){display:none}
+.is-dry .steep{animation:steep-out .8s both}
+.film:not(.steeping) #sea{transition:opacity .7s ease-out}
+@media print{.steep{display:none!important}}

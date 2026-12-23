@@ -5,6 +5,7 @@ import Links from './Links.astro';
 import Figure from './Figure.astro';
 import Brush from './Brush.astro';
 import Seal from './Seal.astro';
+import Drop from './Drop.astro';
 
 import Icon from './Icon.astro';
 import PhoneLinks from './PhoneLinks.astro';
@@ -71,16 +72,20 @@ const holds = [...new Map(tools.flat().flatMap(({ refs }) => refs.map(r => [r.na
   <meta charset="utf-8" />
   <PrivacyMeta />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <script is:inline>if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&'WebGL2RenderingContext' in window)document.documentElement.classList.add('film','armed');</script>
+  <script is:inline>if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&'WebGL2RenderingContext' in window){document.documentElement.classList.add('film','armed');try{if(!location.hash&&!sessionStorage.getItem('ink'))document.documentElement.classList.add('steeping')}catch{}}</script>
   <meta name="theme-color" content="#06070A" /><title>{t.title}</title><meta name="description" content={t.description} />
   <link rel="canonical" href={canonical} /><link rel="alternate" hreflang="en" href={new URL(sitePath('/en/'),base).href} /><link rel="alternate" hreflang="zh-CN" href={new URL(sitePath('/zh/'),base).href} /><link rel="alternate" hreflang="x-default" href={new URL(sitePath('/en/'),base).href} />
   <meta property="og:type" content="website" /><meta property="og:title" content={t.title} /><meta property="og:description" content={t.description} /><meta property="og:url" content={canonical} /><meta property="og:locale" content={en?'en_GB':'zh_CN'} /><meta property="og:image" content={new URL(sitePath(`/assets/brand/og-${locale}.jpg`),base).href} /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href={sitePath('/assets/brand/portrait-cutout-32.png')} type="image/png" sizes="32x32" /><link rel="apple-touch-icon" href={sitePath('/assets/brand/portrait-cutout-180.png')} />
   <link rel="preload" as="image" href={sitePath('/assets/brand/name.webp')} crossorigin="anonymous" fetchpriority="high" />
-  <link rel="stylesheet" href={sitePath(`/assets/brand/${locale}-fonts.css`)} />
   <script type="application/ld+json" set:html={JSON.stringify(schema)} />
 </head>
 <body data-locale={locale}>
+  <Drop />
+  {/* Asked for early, run once the page has been read: the ink soaks until this arrives. */}
+  <script src="../scripts/page.ts"></script>
+  {/* Below the drop on purpose: a stylesheet here holds back the page, but not the drop. */}
+  <link rel="stylesheet" href={sitePath(`/assets/brand/${locale}-fonts.css`)} />
   <a class="skip-link" href="#abstract">{t.skip}</a>
   <canvas id="sea" aria-hidden="true"></canvas>
   <svg class="sr-only" aria-hidden="true" width="0" height="0"><defs><filter id="seal-wear" x="-10%" y="-15%" width="120%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="3" result="grain"/><feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -4 3" result="holes"/><feComposite in="SourceGraphic" in2="holes" operator="in" result="worn"/><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="5" result="edge"/><feDisplacementMap in="worn" in2="edge" scale="1.8" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
@@ -273,6 +278,5 @@ const holds = [...new Map(tools.flat().flatMap(({ refs }) => refs.map(r => [r.na
     <p class="closing">{t.footerLine}</p>
     <div class="colophon"><p>© 2026 Shay Chen / 陈乐涵<br/>{t.colophon}</p><p>{t.updated} {identity.updated}<br/><a href="#top">{t.top}</a></p><img src={sitePath('/assets/brand/portrait-cutout-128.webp')} alt="" width="58" height="58" loading="lazy" /></div>
   </footer>
-  <script src="../scripts/page.ts"></script>
 </body>
 </html>

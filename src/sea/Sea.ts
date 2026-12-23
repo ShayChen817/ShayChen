@@ -1,5 +1,6 @@
 import * as glsl from './shaders';
 import { frameAt, type Frame } from './film';
+import { firstDrop } from './drop';
 
 type Target = { tex: WebGLTexture; fbo: WebGLFramebuffer; w: number; h: number };
 type Pair = { read: Target; write: Target; swap(): void };
@@ -149,7 +150,7 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
     gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MIN_FILTER, gl!.LINEAR_MIPMAP_LINEAR);
     gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_S, gl!.CLAMP_TO_EDGE);
     gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_T, gl!.CLAMP_TO_EDGE);
-    lettered = true; penDown = elapsed; canvas.dataset.lettered = performance.now().toFixed(0);
+    lettered = true; if (!paper) penDown = elapsed; canvas.dataset.lettered = performance.now().toFixed(0);
     root.classList.add('sea-lettered');
     if (reduced.matches) request();
   }
@@ -250,6 +251,17 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
 
   let elapsed = Number(canvas.dataset.start || 9), previous = 0, frame = 0, frames = 0, flow = 0, lastScroll = travel(), slow = 0, quick = 0, depth = 0, dead = false;
   const nextDrop = { at: elapsed + 2.5, done: false };
+  /** A first visit opens on a sheet of paper. While it is there nothing is drawn: everything heavy is prepared behind it. */
+  let paper = reduced.matches ? null : firstDrop(), warm = 0, readyAt = 0, named = false;
+  function hold(now: number) {
+    readyAt ||= now;
+    if (!warm) { warm = 1; elapsed += .016; simulate(.016); draw(.016); }
+    // The opening film is the slowest thing to compile. Worth a moment while the ink soaks, never a long wait.
+    const whole = reelReady();
+    if (whole && warm === 1 && pass.voyage) { warm = 2; const r = loadReel(), t = { tex: r.pig.tex, fbo: r.scene, w: 4, h: 4 }; run('voyage', t, { noise }); run('blow', { ...shot, w: 4, h: 4 }, { noise }); }
+    const enough = whole || !reelJob && !!fullJob || now > Math.max(readyAt + 300, Math.min(readyAt + 1800, 4500));
+    return !(named && enough && paper!.landed());
+  }
 
   function simulate(dt: number) {
     const moving = pointer.x > -1 && last.x > -1;
@@ -345,6 +357,7 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
     const open = pin ? clamp(1 - past / height * 1.6) : 0;
     run('post', null, {
       img: shot, res: [canvas.width, canvas.height], time: elapsed, aspect, film: film.grade * open, bars: Math.max(film.bars * open, cut * .034),
+      noise, soak: paper ? paper.soak(aspect) : [0, 0, -1],
       dip: cut * .22, smear: film.smear, zoom: film.zoom, edge: sheet ? 1 : 0,
     });
     return covered || dark;
@@ -382,14 +395,26 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
       if (canvas.dataset.force && !reelReady()) { request(); return; }
       if (!wholeReady()) request();
       film = frameAt(0); depth = Math.min(1, scrollY / (heroHeight * .8)); draw(1); reveal(); return; }
+    if (paper && !paper.open) {
+      reveal();
+      if (hold(now)) { previous = now; request(); return; }
+      paper.begin(); previous = now;
+      const at = paper.at; drops.push([at[0], at[1], 30, .5]);
+      nextDrop.at = elapsed + 5.5;
+    }
     const gap = now - previous;
     // Full rate at the surface or while the water is being touched; half rate while reading.
     const active = depth < .5 || elapsed - stirred < 1.6 || Math.abs(flow) > .05 || scrollY < pin + height;
     if (gap < (active ? 0 : resting ? 90 : 31)) { frame = requestAnimationFrame(tick); return; }
     previous = now;
     const dt = Math.min(gap / 1000, .034);
-    if (active) govern(gap);
-    if (!whole || !pass.voyage && reelJob) reelReady();
+    if (paper) {
+      paper.step(Math.min(gap / 1000, .05), scrollY > 40);
+      if (penDown > 1e8 && paper.t > .24) penDown = elapsed;
+      if (paper.t >= 1) paper = null;
+    }
+    if (active && !paper) govern(gap);
+    if (!paper && (!whole || !pass.voyage && reelJob)) reelReady();
     elapsed += dt;
     const travelled = (travel() - lastScroll) / height; lastScroll = travel();
     flow += (Math.max(-1, Math.min(1, travelled * 9)) - flow) * .22;
@@ -431,7 +456,7 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
   layout.observe(document.body);
   resize();
   setTimeout(later, reduced.matches ? 0 : 60);
-  void letter().then(measure);
+  void letter().then(() => { named = true; measure(); });
   document.fonts?.ready.then(measure);
   return true;
 }

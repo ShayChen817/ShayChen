@@ -760,22 +760,50 @@ void main(){
 
 /** The lens and the film stock. */
 export const post = head + `
-uniform sampler2D img; uniform vec2 res,smear; uniform float time,bars,dip,zoom,film,aspect,edge;
+uniform sampler2D img; uniform vec2 res,smear; uniform float time,bars,dip,zoom,film,aspect,edge; uniform sampler2D noise; uniform vec3 soak;
 float hash(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*37.7); }
+float n2(vec2 p){ return textureLod(noise,p*.0625,0.).r; }
+const mat2 turn=mat2(1.6,1.2,-1.2,1.6);
+float fbm(vec2 p){ float s=0.,a=.52; for(int i=0;i<5;i++){ s+=a*n2(p); p=turn*p+3.1; a*=.5; } return s; }
+/** How far behind the wet edge this point of the paper is. Paper takes ink in lobes, and unevenly along each of them. */
+float wetted(vec2 p){
+  float r=length(p), loose=smoothstep(.0,.40,r);
+  vec2 bent=p+(vec2(fbm(p*3.1+1.),fbm(p*3.1+17.))-.5)*.34*loose;
+  return soak.z-r+(fbm(bent*2.1+3.)-.5)*.72*loose+(fbm(bent*8.+7.)-.5)*.15*(.35+.65*loose)+(fbm(p*31.)-.5)*.030;
+}
 void main(){
+  // soak: where the first drop fell and how far it has spread. Negative once the paper is gone.
+  bool paper=soak.z>=0.; float wet=0.; vec2 from=vec2(0.), look=uv;
+  if(paper){
+    from=(uv-soak.xy)*vec2(aspect,1.); wet=wetted(from);
+    // The sea is still settling where the ink has only just arrived.
+    look+=normalize(from+1e-4)*vec2(1./aspect,1.)*sin(wet*34.)*exp(-max(wet,0.)*7.)*.012;
+  }
   vec2 d=smear+(uv-.5)*zoom; vec3 col;
   if(dot(d,d)>2e-6){
     float j=hash(gl_FragCoord.xy+fract(time)*17.); col=vec3(0.);
-    for(int i=0;i<10;i++) col+=textureLod(img,uv+d*((float(i)+j)*.1-.5),0.).rgb;
+    for(int i=0;i<10;i++) col+=textureLod(img,look+d*((float(i)+j)*.1-.5),0.).rgb;
     col*=.1;
-  } else col=textureLod(img,uv,0.).rgb;
+  } else col=textureLod(img,look,0.).rgb;
   float lum=dot(col,vec3(.3,.6,.1));
-  vec3 halo=textureLod(img,uv,4.6).rgb*.55+textureLod(img,uv,6.2).rgb*.45;
+  vec3 halo=textureLod(img,look,4.6).rgb*.55+textureLod(img,look,6.2).rgb*.45;
   col+=max(vec3(0.),halo-.07)*vec3(.27,.25,.25)*(1.-smoothstep(.45,.80,lum))*(1.-edge);
   vec2 v=(uv-.5)*vec2(min(aspect,1.8)/1.6,1.); col*=1.-film*.62*smoothstep(.22,.95,dot(v,v)*2.4);
   col*=1.-dip;
   float bar=min(uv.y,1.-uv.y); col*=smoothstep(bars-.0012,bars+.0012,bar+(bars<.0005?1.:0.));
   col+=(hash(gl_FragCoord.xy+fract(time)*61.)-.5)*mix(.018,.030,film);
+  if(paper){
+    float reach=.034+.110*smoothstep(0.,.9,soak.z), ahead=max(-wet,0.)/reach;
+    // Water runs ahead of the pigment, uneven like the paper itself, and leaves a pale wash with a darker hem.
+    float tooth=fbm(from*24.+5.)-.5, grain=n2(from*92.)-.5;
+    ahead*=1.+tooth*1.1;
+    float wash=.78*exp(-ahead*2.7)+.13*smoothstep(1.35,.70,ahead), hem=exp(-pow((ahead-1.02)/.17,2.))*.055;
+    vec3 sheet=vec3(.8824,.8627,.8157)*mix(vec3(1.),vec3(.255,.315,.395),clamp((wash+hem)*(1.+grain*.35+tooth*.5),0.,1.));
+    // Behind the edge the ink is solid first, then thins until the sea shows through it.
+    float thin=smoothstep(.02,.46,wet+(fbm(from*4.6+11.)-.5)*.42);
+    vec3 inked=mix(vec3(.012,.015,.022),col,thin);
+    col=mix(sheet,inked,smoothstep(-.016,.020,wet+(grain+tooth)*.022));
+  }
   o=vec4(col,1.);
 }`;
 

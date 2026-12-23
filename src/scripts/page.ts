@@ -1,12 +1,13 @@
 import { sitePath } from '../lib/url';
 import { startSea, scene } from '../sea/Sea';
+import { giveUp } from '../sea/drop';
 
 const $ = <T extends Element>(q: string, from: ParentNode = document) => from.querySelector<T>(q);
 const canvas = $<HTMLCanvasElement>('#sea');
 const letters = $<HTMLElement>('.letters');
 /** Without WebGL the lettering is a picture. It is only fetched when it is needed. */
 function plainName() { if (!letters || $('.wordmark', letters)) return; letters.append(Object.assign(new Image(2119, 521), { className: 'wordmark', alt: '', src: letters.dataset.fallback! })); }
-const noFilm = () => { document.documentElement.classList.remove('film'); $('.awards')?.classList.remove('is-staged'); plainName(); };
+const noFilm = () => { giveUp(); document.documentElement.classList.remove('film'); $('.awards')?.classList.remove('is-staged'); plainName(); };
 addEventListener('sea-nameless', plainName);
 // The awards stage takes its full length straight away, so nothing below it moves when its script arrives.
 const stageAwards = (on: boolean) => $('.awards')?.classList.toggle('is-staged', on);

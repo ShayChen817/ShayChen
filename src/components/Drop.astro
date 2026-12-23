@@ -1,0 +1,10 @@
+---
+/* The first thing on screen: one drop of ink on rice paper. Pure markup and CSS, so it needs no script and never stutters. */
+// The stain is a frame of the shader that takes over from it. See scripts/blot.mjs.
+import blot from '../assets/blot.webp?inline';
+---
+<div class="steep" aria-hidden="true">
+  <img class="blot" src={blot} width="360" height="360" alt="" />
+  <i class="ring"></i><i class="ring late"></i>
+  <i class="shade"></i><i class="bead"></i>
+</div>

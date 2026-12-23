@@ -8,6 +8,8 @@ export default defineConfig({
   base: process.env.BASE_PATH || '/',
   i18n: { defaultLocale: 'en', locales: ['en', 'zh'], routing: { prefixDefaultLocale: true } },
   markdown: { syntaxHighlight: false },
+  // The first drop has to fall before anything else has arrived, so its styles travel with the page.
+  build: { inlineStylesheets: 'always' },
   security: {
     csp: {
       directives: [

@@ -2,7 +2,7 @@
  * End-to-end checks for both languages at desktop and phone size.
  *   npm run build && npx astro preview --port 4322   then   node scripts/verify.mjs
  * TEST_URL changes the target; CHROME points at a browser binary (otherwise Edge is used).
- * ONLY=en-1280,erasure runs some of the parts: en-1280 en-360 zh-1280 zh-360 plain erasure first.
+ * ONLY=en-1280,erasure runs some of the parts: en-1280 en-360 zh-1280 zh-360 plain erasure first drop.
  */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -45,6 +45,7 @@ try {
 
     // The sea renders, and nothing on the first screen is a photograph.
     await page.waitForSelector('html.sea-live.sea-lettered', { timeout: 20000 });
+    await page.waitForSelector('html.sea-signed:not(.steeping)', { timeout: 90000 });
     assert.equal(await page.locator('.hero img').count(), 0);
     assert.equal(await page.locator('h1').count(), 1);
     assert.equal(await page.locator('.hero-cv').getAttribute('href'), cvHref);
@@ -280,5 +281,31 @@ try {
     const drift = flat.reduce((sum, v, i) => sum + Math.abs(v - filmed[i]), 0) / flat.length;
     assert(drift < 2, `first frame of the shot differs from the sea by ${drift.toFixed(2)}/255`);
     console.log(`ok first frame, mean difference ${drift.toFixed(3)}/255`);
+  }
+
+  // The first drop: it holds the page while things load, hands over to the sea, falls once a visit, and never traps anyone.
+  if (wanted('drop')) {
+    const context = await browser.newContext({ viewport: { width: 640, height: 400 } }), steeping = p => p.evaluate(() => document.documentElement.classList.contains('steeping'));
+    const seen = (p, q) => p.locator(q).evaluate(e => Number(getComputedStyle(e).opacity));
+    let page = await context.newPage(), let_go; const held = new Promise(r => { let_go = r; });
+    await page.route('**/_astro/*.js', async r => { await held; await r.continue(); });
+    await page.goto(`${base}/en/`, { waitUntil: 'commit' }); await page.waitForSelector('.blot'); await page.waitForTimeout(1500);
+    assert.equal(await steeping(page), true); assert.equal(await seen(page, '.blot'), 1, 'the drop falls without the script'); assert.equal(await seen(page, '.hero-foot'), 0, 'words wait for the ink');
+    let_go(); await page.waitForSelector('html.soaking'); await page.waitForSelector('html:not(.steeping)', { timeout: 90000, state: 'attached' });
+    assert.equal(await page.locator('.steep').count(), 0); assert(await seen(page, '.hero-foot') > .9);
+    await page.goto(`${base}/zh/`); assert.equal(await steeping(page), false, 'once a visit'); await context.close();
+
+    const direct = await browser.newContext({ viewport: { width: 640, height: 400 } }); page = await direct.newPage();
+    await page.goto(`${base}/en/#works`); assert.equal(await steeping(page), false, 'a link to a chapter opens on it'); await direct.close();
+
+    const lost = await browser.newContext({ viewport: { width: 640, height: 400 } }); page = await lost.newPage(); await page.route('**/_astro/*.js', r => r.abort());
+    await page.goto(`${base}/en/`); await page.waitForTimeout(15600);
+    assert.equal(await seen(page, '.steep'), 0, 'the paper goes by itself'); assert.equal(await seen(page, '.hero-foot'), 1); await lost.close();
+
+    const flat = await browser.newContext({ viewport: { width: 640, height: 400 } }); page = await flat.newPage();
+    await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind === 'webgl2' ? null : get.call(this, kind, ...rest); }; });
+    await page.goto(`${base}/en/`); await page.waitForSelector('html:not(.steeping)', { timeout: 5000, state: 'attached' });
+    assert(await page.locator('.wordmark').isVisible()); assert(await page.locator('.hero-role p').isVisible()); await flat.close();
+    console.log('ok drop');
   }
 } finally { await browser.close(); }
