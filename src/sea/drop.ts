@@ -10,7 +10,7 @@ export function giveUp() {
 }
 function clear() {
   document.querySelector('.steep')?.remove();
-  root.classList.remove('steeping', 'soaking', 'surfaced', 'is-dry');
+  root.classList.remove('steeping', 'is-brewing', 'soaking', 'surfaced', 'is-dry');
 }
 
 /**

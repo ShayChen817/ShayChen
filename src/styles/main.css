@@ -693,9 +693,12 @@ html:not(.sea-whole) .map{background:var(--paper)}
 .steeping.surfaced .hero-foot{animation-delay:.25s}
 @keyframes hold{0%,100%{opacity:0}}
 @keyframes rise{from{opacity:0}}
+/* The script has arrived and is getting things ready, so the paper may stay longer. */
+.steeping.is-brewing .steep{animation-delay:26s}
+.steeping.is-brewing:not(.surfaced) :is(.masthead,.rail,.hero-role>p,.hero-foot){animation-duration:26.4s}
 /* From here the shader paints the paper and the stain. */
 .soaking .steep{background:none}
 .soaking :is(.bead,.shade,.ring){display:none}
-.is-dry .steep{animation:steep-out .8s both}
+.steeping.is-dry .steep{animation:steep-out .8s both}
 .film:not(.steeping) #sea{transition:opacity .7s ease-out}
 @media print{.steep{display:none!important}}

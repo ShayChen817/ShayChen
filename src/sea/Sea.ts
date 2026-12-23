@@ -13,7 +13,7 @@ export const scene: { lamp: [number, number] | null; gild: number; dawn: number 
  * One full-page sea. A single fixed canvas carries the hero lettering, the ink behind every
  * chapter and the paper sheet, so there is one simulation and one render loop for the page.
  */
-export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement | null): Promise<boolean> {
+export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement | null, prepare?: (behindPaper: boolean) => Promise<void>): Promise<boolean> {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
   if (!gl) return false;
   // Half-float targets hold signed velocity; without them there is no flow to simulate.
@@ -83,7 +83,13 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
     if (!wholeReady()) return false;
     if (pass.voyage) return true;
     if (!reelJob?.done() || !blowJob?.done()) return false;
-    try { pass.blow = finish(blowJob); pass.voyage = finish(reelJob); canvas.dataset.reel = performance.now().toFixed(0); return true; } catch (error) { console.warn('Opening shot unavailable:', error); reelJob = null; root.classList.remove('film'); return false; }
+    try { pass.blow = finish(blowJob); pass.voyage = finish(reelJob); canvas.dataset.reel = performance.now().toFixed(0); rehearse(); return true; } catch (error) { console.warn('Opening shot unavailable:', error); reelJob = null; root.classList.remove('film'); return false; }
+  }
+
+  /** Buffers and first draw of the opening film, done before anyone scrolls into it. */
+  function rehearse() {
+    const r = loadReel(), small = { w: 4, h: 4 };
+    run('voyage', { tex: r.pig.tex, fbo: r.scene, ...small }, { noise }); run('blow', { ...shot, ...small }, { noise });
   }
 
   function target(w: number, h: number, repeat = false, mips = false, bytes = false): Target {
@@ -167,7 +173,7 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
   const scaled = (k: number): [number, number] => [Math.max(8, Math.round(width * k)), Math.max(8, Math.round(height * k))];
   function sizePigment() { free(flat); flat = target(...scaled(pigmentScale), false, true); }
   function dropReel() { if (reel) { free(reel.pig); free(reel.geo); free(reel.pos); gl!.deleteFramebuffer(reel.scene); reel = null; } }
-  /** The opening shot writes ink, shape and position in one pass. Its buffers live only while it runs. */
+  /** The opening shot writes ink, shape and position in one pass. Its buffers are kept, because people scroll back. */
   function loadReel() {
     if (reel) return reel;
     const size = scaled(reelScale), pig = target(...size, false, true), geo = target(...size), pos = target(...size), scene = gl!.createFramebuffer()!;
@@ -252,14 +258,19 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
   let elapsed = Number(canvas.dataset.start || 9), previous = 0, frame = 0, frames = 0, flow = 0, lastScroll = travel(), slow = 0, quick = 0, depth = 0, dead = false;
   const nextDrop = { at: elapsed + 2.5, done: false };
   /** A first visit opens on a sheet of paper. While it is there nothing is drawn: everything heavy is prepared behind it. */
-  let paper = reduced.matches ? null : firstDrop(), warm = 0, readyAt = 0, named = false;
+  let paper = reduced.matches ? null : firstDrop(), warm = false, readyAt = 0, named = false, prepared = !prepare, hurried = false;
+  if (paper) for (const kind of ['wheel', 'touchmove', 'keydown']) addEventListener(kind, () => { hurried = true; }, { passive: true, once: true });
   function hold(now: number) {
     readyAt ||= now;
-    if (!warm) { warm = 1; elapsed += .016; simulate(.016); draw(.016); }
-    // The opening film is the slowest thing to compile. Worth a moment while the ink soaks, never a long wait.
+    if (!warm) {
+      warm = true; elapsed += .016; simulate(.016); draw(.016);
+      root.classList.add('is-brewing');
+      void prepare?.(true).finally(() => { prepared = true; });
+    }
+    // The opening film is the slowest thing to compile: seconds, on integrated graphics. The ink soaks until it is there,
+    // so that nothing is still loading once the paper has gone. Someone who is already pulling at the page waits less.
     const whole = reelReady();
-    if (whole && warm === 1 && pass.voyage) { warm = 2; const r = loadReel(), t = { tex: r.pig.tex, fbo: r.scene, w: 4, h: 4 }; run('voyage', t, { noise }); run('blow', { ...shot, w: 4, h: 4 }, { noise }); }
-    const enough = whole || !reelJob && !!fullJob || now > Math.max(readyAt + 300, Math.min(readyAt + 1800, 4500));
+    const enough = prepared && (whole || !reelJob && !!fullJob) || now > Math.max(readyAt + 300, Math.min(readyAt + (hurried ? 5000 : 14000), 22000));
     return !(named && enough && paper!.landed());
   }
 
@@ -314,7 +325,6 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
     const rolling = !sunk && (film.s > .0015 && film.s < .995 || canvas.dataset.force === 'film') && reelReady();
     let pig = flat;
     const shared = { car: car.read, noise, time: elapsed, aspect, depth, bank: aspect < .8 ? 1.7 : aspect < 1.2 ? 1.25 : .82 };
-    if (reel && past > height * 2) dropReel();
     // Behind closed silk there is nothing to see, so nothing is drawn.
     const dark = film.s >= .995 && past < height * .05;
     if (rolling) {
@@ -365,9 +375,11 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
 
   /** Trade ink resolution for frame rate, measured on the visitor's own machine. */
   const gaps: number[] = [];
+  let raised = -1e9, lid = false;
   function govern(ms: number) {
     // Long gaps are a hidden tab or a stalled page, not a slow graphics chip.
-    if (frames < 20 || ms > 160 || canvas.dataset.lock) { gaps.length = 0; return; }
+    // While shaders are still being compiled every frame is late, which says nothing about the machine.
+    if (frames < 20 || ms > 160 || canvas.dataset.lock || !pass.voyage && reelJob) { gaps.length = 0; return; }
     if (gaps.push(ms) < 15) return;
     const typical = gaps.sort((a, b) => a - b)[7]; gaps.length = 0;
     // The opening may run at film speed; everything you can touch has to keep up with your hand.
@@ -375,19 +387,22 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
     const shooting = film.s > .0015 && film.s < .995;
     if (slow >= 30) {
       slow = 0;
+      // A step up that has to be taken back is not tried again: changing size is itself a stutter.
+      if (frames - raised < 900) lid = true;
       if (shooting && reelScale > .30) { reelScale = Math.max(.30, reelScale * .84); dropReel(); }
       else if (!shooting && pigmentScale > .3) { pigmentScale = Math.max(.3, pigmentScale * .78); sizePigment(); }
       else if (sharp > .6) { sharp = Math.max(.6, sharp * .88); sizeShot(); }
     }
-    if (quick > 700 && !shooting) {
-      quick = 0;
+    if (quick > 300 && !shooting && !lid && performance.now() - scrolled > 1500) {
+      quick = 0; raised = frames;
       if (sharp < 1) { sharp = Math.min(1, sharp * 1.12); sizeShot(); }
       else if (pigmentScale < (coarse ? .6 : .8)) { pigmentScale = Math.min(coarse ? .6 : .8, pigmentScale * 1.12); sizePigment(); }
     }
     canvas.dataset.quality = `${pigmentScale.toFixed(2)}/${reelScale.toFixed(2)}/${sharp.toFixed(2)}`;
   }
 
-  let resting = false;
+  let resting = false, scrolled = -1e9, out = '', caption = '';
+  addEventListener('scroll', () => { scrolled = performance.now(); }, { passive: true });
   function tick(now: number) {
     frame = 0;
     if (dead || document.hidden) return;
@@ -404,7 +419,7 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
     }
     const gap = now - previous;
     // Full rate at the surface or while the water is being touched; half rate while reading.
-    const active = depth < .5 || elapsed - stirred < 1.6 || Math.abs(flow) > .05 || scrollY < pin + height;
+    const active = depth < .5 || elapsed - stirred < 1.6 || Math.abs(flow) > .05 || scrollY < pin + height || now - scrolled < 500;
     if (gap < (active ? 0 : resting ? 90 : 31)) { frame = requestAnimationFrame(tick); return; }
     previous = now;
     const dt = Math.min(gap / 1000, .034);
@@ -419,15 +434,17 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
     const travelled = (travel() - lastScroll) / height; lastScroll = travel();
     flow += (Math.max(-1, Math.min(1, travelled * 9)) - flow) * .22;
     // The camera has mass: it eases after the scroll position instead of being nailed to it.
-    const goal = pin ? clamp(scrollY / pin) : 0, before = playhead;
+    // If the film is not ready it waits for its first frame, rather than starting somewhere in the middle.
+    const waiting = !pass.voyage && !!reelJob && scrollY <= pin && !canvas.dataset.lock;
+    const goal = pin && !waiting ? clamp(scrollY / pin) : 0, before = playhead;
     // It also keeps its own time: a fast flick starts the shot, it does not skip it. The further behind, the harder it pulls.
-    const real = Math.min(gap / 1000, .12), behind = goal - playhead, most = Math.max(.085, Math.abs(behind) * .85) * real, move = behind * (1 - Math.exp(-real * 3.6));
-    playhead += canvas.dataset.lock ? behind * (1 - Math.exp(-dt * 9)) : Math.max(-most * 2, Math.min(most, move));
+    const real = Math.min(gap / 1000, .12), behind = goal - playhead, most = Math.max(.085, Math.abs(behind) * .85) * real, move = behind * (1 - Math.exp(-real * (behind < 0 ? 6 : 3.6)));
+    playhead += canvas.dataset.lock ? behind * (1 - Math.exp(-dt * 9)) : Math.max(-most * 3.2, Math.min(most, move));
     if (Math.abs(goal - playhead) < .0002 || scrollY > pin + height * .35) playhead = goal;
     film = frameAt(playhead, elapsed, (playhead - before) / Math.max(dt, .008));
-    voyage?.style.setProperty('--out', String(clamp(playhead / .055)));
-    voyage?.style.setProperty('--caption', String(film.caption.toFixed(3)));
-    if (stageEl) stageEl.dataset.away = String(playhead > .05);
+    const nowOut = clamp(playhead / .055).toFixed(4), nowCaption = film.caption.toFixed(3);
+    if (nowOut !== out) { voyage?.style.setProperty('--out', out = nowOut); if (stageEl) stageEl.dataset.away = String(playhead > .05); }
+    if (nowCaption !== caption) voyage?.style.setProperty('--caption', caption = nowCaption);
     depth += ((pin ? (travel() > 0 ? 1 : 0) : Math.min(1, scrollY / (heroHeight * .8))) - depth) * (pin ? 1 : .2);
     // The seal comes down when the last stroke is finished, as it does on paper.
     if (!signed && lettered && writing() > 1.04) { signed = true; root.classList.add('sea-signed'); dispatchEvent(new Event('sea-signed')); }
@@ -456,6 +473,7 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
   layout.observe(document.body);
   resize();
   setTimeout(later, reduced.matches ? 0 : 60);
+  if (!paper && !reduced.matches) setTimeout(() => void prepare?.(false), 1200);
   void letter().then(() => { named = true; measure(); });
   document.fonts?.ready.then(measure);
   return true;

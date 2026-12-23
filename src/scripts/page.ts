@@ -12,7 +12,7 @@ addEventListener('sea-nameless', plainName);
 // The awards stage takes its full length straight away, so nothing below it moves when its script arrives.
 const stageAwards = (on: boolean) => $('.awards')?.classList.toggle('is-staged', on);
 if (document.documentElement.classList.contains('film')) stageAwards(true);
-if (canvas) startSea(canvas, letters).then(ok => { if (!ok) noFilm(); }, noFilm); else noFilm();
+if (canvas) startSea(canvas, letters, prepare).then(ok => { if (!ok) noFilm(); }, noFilm); else noFilm();
 
 // Instruments load when they are about to be seen, so the first screen carries only the sea.
 const instruments: Record<string, () => Promise<{ default: (root: HTMLElement) => void }>> = {
@@ -20,16 +20,36 @@ const instruments: Record<string, () => Promise<{ default: (root: HTMLElement) =
   strings: () => import('./Strings'), erosion: () => import('./Erosion'), field: () => import('./Field'), board: () => import('./Board'),
   record: () => import('./Record'), gild: () => import('./Gild'), rigging: () => import('./Rigging'), frontis: () => import('./Frontis'),
 };
+const made = new Set<Element>();
+async function make(el: HTMLElement) {
+  if (made.has(el)) return;
+  made.add(el); near.unobserve(el);
+  try { (await instruments[el.dataset.instrument!]()).default(el); el.classList.add('is-running'); }
+  catch { if (el.classList.contains('awards')) stageAwards(false); }
+}
 const near = new IntersectionObserver(entries => {
-  for (const { isIntersecting, target } of entries) {
-    if (!isIntersecting) continue;
-    near.unobserve(target);
-    const el = target as HTMLElement;
-    instruments[el.dataset.instrument!]().then(m => { m.default(el); el.classList.add('is-running'); })
-      .catch(() => { if (el.classList.contains('awards')) stageAwards(false); });
-  }
+  for (const { isIntersecting, target } of entries) if (isIntersecting) void make(target as HTMLElement);
 }, { rootMargin: '60% 0px' });
 document.querySelectorAll('[data-instrument]').forEach(el => near.observe(el));
+
+let touched = 0;
+addEventListener('scroll', () => { touched = performance.now(); }, { passive: true });
+/** A moment when nobody is scrolling and the page has nothing else to do. */
+async function quiet() {
+  do await new Promise<void>(r => { if ('requestIdleCallback' in window) requestIdleCallback(() => r(), { timeout: 1000 }); else setTimeout(r, 200); });
+  while (performance.now() - touched < 400);
+}
+/**
+ * Builds every instrument before it is scrolled to, one at a time: behind the paper on a first visit, otherwise in quiet moments.
+ * Whoever gets somewhere sooner still finds it built on arrival, by the observer above.
+ */
+async function prepare(behindPaper: boolean) {
+  const all = Array.from(document.querySelectorAll<HTMLElement>('[data-instrument]'));
+  await Promise.all(all.map(el => instruments[el.dataset.instrument!]().catch(() => null)));
+  for (const el of all) { await (behindPaper ? new Promise(r => setTimeout(r)) : quiet()); await make(el); }
+  // Photographs are fetched and decoded ahead as well, but never in the way of the opening.
+  setTimeout(async () => { for (const img of document.querySelectorAll<HTMLImageElement>('img[loading=lazy]')) { await quiet(); img.loading = 'eager'; await img.decode().catch(() => {}); } }, 5000);
+}
 
 // The essays and the reader arrive with the first click on either.
 document.querySelectorAll<HTMLAnchorElement>('[data-read]').forEach(a => a.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button || a.dataset.bound) return; e.preventDefault(); document.querySelectorAll<HTMLElement>('[data-read]').forEach(b => { b.dataset.bound = '1'; }); import('./Reader').then(m => m.default(a)).catch(() => { location.href = a.href; }); }));

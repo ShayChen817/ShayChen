@@ -310,18 +310,18 @@ void main(){
     if(hit) p=eye+rd*t;
   }
   // A second front stands behind the first. It is far enough back to be a silhouette with a face.
+  bool behind=false; vec2 stain=vec2(0.);
   if((!hit||t>60.)&&far2.y>.01&&rd.z>.01){
     float w=(far2.x-eye.z)/rd.z; vec3 q=eye+rd*w; float x=q.x*.55+7.;
     float high=far2.y*(.86+.10*sin(x*.33)+.055*sin(x*.91+2.+time*.05)+.05*(n2(vec2(x*1.4,time*.03))-.5)+.045*(n2(vec2(x*5.,q.y*2.-time*.2))-.5));
     if(q.y<high){
       vec2 m=vec2(x*.9,q.y*.35-time*.02); float a=q.y/high;
       vec3 n=normalize(vec3((n2(m*1.3+.1)-n2(m*1.3-.1))*3.,.22+.5*a,-1.));
-      vec4 k=ink(m+vec2(9.,4.),vec3(0.),1.);
-      o0=vec4(k.r*.10,abs(k.g)*.4+.10,k.b*.4,abs(k.a)*.35);
-      o1=vec4(n,smoothstep(.86,1.,a+(n2(vec2(x*7.,q.y*4.))-.5)*.2)*.75); o2=vec4(0.,0.,min(w,46.),smoothstep(.55,1.,a)*.95); return;
+      behind=true; stain=m+vec2(9.,4.);
+      o1=vec4(n,smoothstep(.86,1.,a+(n2(vec2(x*7.,q.y*4.))-.5)*.2)*.75); o2=vec4(0.,0.,min(w,46.),smoothstep(.55,1.,a)*.95);
     }
   }
-  if(!hit||t>60.){ o0=vec4(0.); o1=vec4(0.); o2=vec4(0.,0.,99.,spray); return; }
+  if(!behind&&(!hit||t>60.)){ o0=vec4(0.); o1=vec4(0.); o2=vec4(0.,0.,99.,spray); return; }
   float e=.0016*(1.+t*1.6); vec2 k=vec2(1.,-1.);
   vec3 n=normalize(k.xyy*field(p+k.xyy*e)+k.yyx*field(p+k.yyx*e)+k.yxy*field(p+k.yxy*e)+k.xxx*field(p+k.xxx*e));
   if(t>far*.6) n=normalize(mix(n,vec3(0.,1.,0.),smoothstep(far*.6,far,t)));
@@ -336,9 +336,19 @@ void main(){
   vec2 up=vec2(p.x*1.25+.18*sin(p.y*2.+p.x),p.y*.52+p.z*.22-time*.020)+vec2(3.,2.);
   float wander=smoothstep(.0,1.1,length(max(abs(vec2(p.x/aspect,p.z))-vec2(.40),0.))+(n2(p.xz*1.7)-.5)*.5)*smoothstep(-1.5708,-1.35,view.x);
   float redIn=textureLod(wax,clamp(world,0.,1.),0.).a*mix(1.,inside.x*inside.y,smoothstep(.02,.20,1.+view.x*.6366));
-  vec4 k0=ink(flat2,vec3(c.zw,redIn),wander);
+  float own=0.; vec2 coil=vec2(0.);
+  if(head.w>.01){ vec3 q=rolled(p); own=smoothstep(.16,.02,crown(p)); coil=vec2(q.x,atan(q.y,q.z)*head.z); }
+  // The open water, the face of the flood, the falling head and the front behind them are the same ink in different places.
+  // It is most of what there is to compile, so it is written once, in a loop whose length the compiler cannot know.
+  vec4 k0=vec4(0.),k1=vec4(0.),kc=vec4(0.);
+  for(int i=0;i<3+min(0,int(time));i++){
+    if((i==1&&face<=.01)||(i==2&&own<=.001)||(i>0&&behind)) continue;
+    vec4 v=ink(i==0?(behind?stain:flat2):(i==1?up:coil*.8+vec2(5.,9.)),(i==0&&!behind)?vec3(c.zw,redIn):vec3(0.),(i==0&&!behind)?wander:1.);
+    if(i==0) k0=v; else if(i==1) k1=v; else kc=v;
+  }
+  if(behind){ o0=vec4(k0.r*.10,abs(k0.g)*.4+.10,k0.b*.4,abs(k0.a)*.35); return; }
   if(face>.01){
-    vec4 k1=ink(up,vec3(0.),1.); k1=vec4(k1.r,max(k1.g,0.),k1.b,max(k1.a,0.));
+    k1=vec4(k1.r,max(k1.g,0.),k1.b,max(k1.a,0.));
     float marble=wire(up*vec2(3.2,.9)+k1.b*1.2,15.)*.65+wire(up*vec2(6.8,1.5)+k1.b*2.,20.)*.45;
     k0=mix(k0,vec4(k1.r*.16,k1.g*.55+.12,k1.b*.5+marble*.15,k1.a*.35+marble*(.28+.72*smoothstep(.2,.95,a.x))),face);
   }
@@ -361,12 +371,10 @@ void main(){
   foam=max(foam,max(lap(p.xz,one,.6,torn,fineTorn),max(lap(p.xz,two,2.4,torn,fineTorn),lap(p.xz,three,1.5,torn,fineTorn))));
   float thin=T>.01?smoothstep(.52,1.,a.x)*smoothstep(.55,-.1,a.y)*.92:0.;
   if(head.w>.01){
-    float c=crown(p), own=smoothstep(.16,.02,c);
     if(own>.001){
-      vec3 q=rolled(p); vec2 g=vec2(q.x,atan(q.y,q.z)*head.z);
+      vec3 q=rolled(p); vec2 g=coil;
       float sheets=ridge(g*vec2(2.3,1.1)+4.),net=ridge(g*vec2(6.2,3.6)+vec2(sheets*1.3,time*.1)),fine=ridge(g*vec2(17.,11.));
       float froth=clamp(smoothstep(.42,.95,sheets)*.70+smoothstep(.50,1.02,net)*.75+smoothstep(.62,1.05,fine)*.35,0.,1.);
-      vec4 kc=ink(g*.8+vec2(5.,9.),vec3(0.),1.);
       k0=mix(k0,vec4(kc.r*.10,abs(kc.g)*.35+.16,kc.b*.6+net*.12,net*.30),own); 
       // Negative foam marks the head for the light pass. Folds stay dark: nothing reaches into them.
       float open0=smoothstep(.02,.44,(length(q.yz)-head.z)/min(1.,head.z)); foam=mix(foam,-(.12+.88*(.18+.82*froth)*(.25+.75*open0)),own);
