@@ -28,9 +28,12 @@ const work = (id: string) => t.projects.find(p => p.id === id)!;
 const data = work('data'), aqua = work('aqua'), knoqs = work('knoqs'), leuvo = work('leuvo'), newtech = work('newtech');
 const jobs = [...t.experience].sort((a, b) => a.from - b.from);
 
+const points = (e: object) => 'points' in e ? e.points as readonly string[] : [];
+const learned = (e: object) => 'learned' in e ? e.learned as string : '';
+
 // The index at the back is derived from the copy, so it can only cite what the page really says.
 const mentions = [
-  ...t.experience.map(e => ({ name: e.company as string, href: `#job-${e.company.toLowerCase()}`, text: `${e.text} ${e.stack}` })),
+  ...t.experience.map(e => ({ name: e.company as string, href: `#job-${e.company.toLowerCase()}`, text: [e.text, ...points(e), e.stack].join(' ') })),
   ...t.projects.map(p => ({ name: p.title as string, href: `#${p.id}`, text: `${p.description} ${p.stack}` })),
 ];
 const tools = skills[locale].map(group => group.flatMap(line => line.split(' · ')).map(term => {
@@ -48,7 +51,7 @@ const passages = [
   ...t.experience.flatMap(e => [
     { text: `${e.role}, ${e.company}. ${e.date}, ${e.place}.`, context: en ? 'role job work title' : '职位 工作 实习', href: `#job-${e.company.toLowerCase()}`, label: e.company },
     ...(e.stack ? [{ text: `${e.company}: ${e.stack}.`, context: en ? 'tool stack technology language framework' : '工具 技术 技术栈 框架 语言', href: `#job-${e.company.toLowerCase()}`, label: e.company }] : []),
-    ...sentences(e.text).map(text => ({ text, context: `${e.company} ${e.role}`, href: `#job-${e.company.toLowerCase()}`, label: e.company })),
+    ...[...sentences(e.text), ...points(e), ...(learned(e) ? [learned(e)] : [])].map(text => ({ text, context: `${e.company} ${e.role} ${'headline' in e ? e.headline : ''}`, href: `#job-${e.company.toLowerCase()}`, label: e.company })),
   ]),
   { text: en ? 'Bachelor of Engineering Technology at KU Leuven, Electronics & ICT, in progress since 2024.' : '鲁汶大学工程技术学士，电子与 ICT，2024 年至今在读。', context: en ? 'study university degree education' : '大学 专业 学位', href: '#education', label: t.educationLabel },
   ...t.projects.flatMap(p => [
@@ -137,8 +140,8 @@ const holds = [...new Map(tools.flat().flatMap(({ refs }) => refs.map(r => [r.na
         </div>
       </div>
       <div class="jobs">
-        {[...t.experience.map(e=>({ id:`job-${e.company.toLowerCase()}`, name:e.company as string, url:employers[e.company].url as string, logo:employers[e.company].logo as string, color:employers[e.company].color as string, role:e.role as string, when:[e.date,e.arrangement,e.place] as string[], headline:'headline' in e ? e.headline as string : '', text:e.text as string, stack:e.stack as string, note:e.note as string })),
-          { id:'education', name:'KU Leuven', url:'https://www.kuleuven.be/english/', logo:'kuleuven-logo.svg', color:'#54bceb', role:en?'Bachelor of Engineering Technology':'工程技术学士', when:en?['2024 — present','Leuven, Belgium']:['2024 年 — 至今','比利时，鲁汶'], headline:'', text:en?'Electronics & ICT, in progress.':'电子与 ICT，在读。', stack:'', note:'' }].map(j=>
+        {[...t.experience.map(e=>({ id:`job-${e.company.toLowerCase()}`, name:e.company as string, url:employers[e.company].url as string, logo:employers[e.company].logo as string, color:employers[e.company].color as string, role:e.role as string, when:[e.date,e.arrangement,e.place] as string[], headline:'headline' in e ? e.headline as string : '', text:e.text as string, points:points(e), learned:learned(e), stack:e.stack as string, note:e.note as string })),
+          { id:'education', name:'KU Leuven', url:'https://www.kuleuven.be/english/', logo:'kuleuven-logo.svg', color:'#54bceb', role:en?'Bachelor of Engineering Technology':'工程技术学士', when:en?['2024 — present','Leuven, Belgium']:['2024 年 — 至今','比利时，鲁汶'], headline:'', text:en?'Electronics & ICT, in progress.':'电子与 ICT，在读。', points:[] as readonly string[], learned:'', stack:'', note:'' }].map(j=>
           <article id={j.id} class="job" style={`--brand:${j.color}`}>
             <p class="job-when">{j.when.map(w=><span>{w}</span>)}</p>
             <div class="job-body">
@@ -146,6 +149,8 @@ const holds = [...new Map(tools.flat().flatMap(({ refs }) => refs.map(r => [r.na
               <p class="job-role">{j.role}</p>
               {j.headline && <h4>{j.headline}</h4>}
               <div class:list={['job-text',{columns:j.text.length>400}]}>{paragraphs(j.text).map(p=><p>{p}</p>)}</div>
+              {j.points.length>0 && <ul class="job-points">{j.points.map(p=><li>{p}</li>)}</ul>}
+              {j.learned && <p class="job-learned">{j.learned}</p>}
               {j.stack && <p class="job-stack">{j.stack}</p>}{j.note && <p class="job-note">{j.note}</p>}
             </div>
           </article>)}

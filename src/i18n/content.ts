@@ -46,7 +46,7 @@ export const copy = {
     engineeringTitle: 'Engineering', engineeringAbstract: 'Engineering roles I held while studying at KU Leuven.', engineeringMargin: 'Structure before spectacle.\nCare at every layer.',
     experience: [
       {company:'Sweco', from:10, to:null, arrangement:'Internship', role:'Product Engineer Intern', date:'Oct 2026 — present', place:'Leuven, Belgium', text:'Working on software product development in an engineering consultancy setting.', stack:'', note:''},
-      {company:'DataCamp', from:7, to:9, arrangement:'Paid internship', role:'Full-Stack Engineer Intern', date:'Jul — Sep 2026', place:'Leuven, Belgium', text:'Built internal tools and dashboards with TypeScript and React, and used AWS services to support workflow automation.', stack:'TypeScript · React · AWS', note:''},
+      {company:'DataCamp', from:7, to:9, arrangement:'Paid internship', role:'Full-Stack Engineer Intern', date:'Jul — Sep 2026', place:'Leuven, Belgium', headline:'Building the systems behind the learning experience.', text:'Worked across content publishing, campaign infrastructure and AI-powered workflows at DataCamp, contributing to the internal systems that support how content is created, managed and delivered.\n\nMy work spanned the Page Publisher, Banner and Campaign Service, alongside RAG service-level evaluation — bridging frontend product experiences, backend services and operational reliability.', points:['Moved campaign configuration to versioned S3 storage so every change can be rolled back.', 'Tightened the drafts bucket’s IAM policy so a missing draft returns 404 instead of an ambiguous 403, and validated the new apply endpoint on staging behind a config flag before production.', 'Built a Banner Launches authoring prototype (publisher/reviewer flow, validation, permissions, ~1.6k lines of tests) and iterated on it through UX reviews.', 'Helped design a reviewed config-change workflow: four-eyes approval, a single pending-edit lock, a diff view and shared schema validation.', 'Used Datadog to locate and fix a memory leak.'], learned:'I learned to ask, before shipping a change, how it will be reviewed, observed and rolled back.', stack:'TypeScript · React · AWS S3/IAM · Kubernetes · Strapi · Zod', note:''},
       {company:'KNOQS', from:4, to:10, arrangement:'Part-time contract', role:'Backend / AI Engineer', date:'Apr — Oct 2026', place:'Belgium', headline:'Building from Zero to One', text:'I was the main backend engineer at KNOQS from the first commit through production. I built the backend of an AI knowledge platform for European SMEs.\n\nWorking with the founding team, I connected enterprise data to AI workflows and carried features from their first design through deployment. I used LLM evaluations and added a verification gate that withheld answers without enough source evidence. I also set up, deployed and monitored the production environment myself.\n\nKNOQS was an opening chapter for me as an engineer. I learned to make decisions while the requirements were still taking shape, and to stay responsible for what happened after a feature shipped.', stack:'FastAPI · PostgreSQL · Docker · Coolify', note:'Further product details are under NDA.'}
     ], educationLabel:'Education', education: ['KU Leuven · Bachelor of Engineering Technology (ICT) · 2024—present'],
     worksTitle: 'Works', worksAbstract: 'Built, tested, put to work.', worksMargin: 'Three projects.\nSystems made tangible.', 
@@ -97,7 +97,7 @@ export const copy = {
     engineeringTitle:'工程实践', engineeringAbstract:'在鲁汶大学读本科期间的工程经历。', engineeringMargin:'先有结构，再有表达。\n每一层都值得认真。',
     experience:[
       {company:'Sweco',from:10,to:null,arrangement:'实习',role:'产品工程师实习生',date:'2026 年 10 月 — 至今',place:'比利时，鲁汶',text:'在工程咨询环境中参与软件产品开发。',stack:'',note:''},
-      {company:'DataCamp',from:7,to:9,arrangement:'带薪实习',role:'全栈工程师实习生',date:'2026 年 7 — 9 月',place:'比利时，鲁汶',text:'使用 TypeScript 和 React 开发内部工具与看板，并借助 AWS 服务支持工作流程自动化。',stack:'TypeScript · React · AWS',note:''},
+      {company:'DataCamp',from:7,to:9,arrangement:'带薪实习',role:'全栈工程师实习生',date:'2026 年 7 — 9 月',place:'比利时，鲁汶',headline:'学习体验背后的系统',text:'在 DataCamp，我的工作横跨内容发布、营销活动基础设施与 AI 工作流，参与开发支撑内容创作、管理与交付的内部系统。\n\n具体涉及 Page Publisher、Banner 与 Campaign Service，以及 RAG 的服务级评测，把前端产品体验、后端服务与运行可靠性衔接起来。',points:['把活动配置迁移到带版本管理的 S3 存储，每次改动都可以回滚。','收紧草稿存储桶的 IAM 策略，让缺失的草稿返回 404，而不是含义模糊的 403；新的 apply 接口先在预发布环境用配置开关验证，再进入生产。','开发 Banner Launches 编辑原型，包含发布者与审核者流程、校验、权限和约 1,600 行测试，并根据 UX 评审持续迭代。','参与设计配置改动的审核流程：双人审批、单一待审编辑锁、差异对比视图和共用的 schema 校验。','使用 Datadog 定位并修复内存泄漏。'],learned:'我学会了在上线一次改动之前，先想清楚它如何被审核、被观测、被回滚。',stack:'TypeScript · React · AWS S3/IAM · Kubernetes · Strapi · Zod',note:''},
       {company:'KNOQS',from:4,to:10,arrangement:'兼职合同',role:'后端 / AI 工程师',date:'2026 年 4 月 — 10 月',place:'比利时',headline:'从零到一', text:'从第一次提交代码到平台上线，我一直是 KNOQS 的主要后端工程师。我负责为欧洲中小企业搭建 AI 知识平台的后端。\n\n我和创始团队一起把企业数据接入 AI 工作流，从最初的技术设计一直跟到功能上线。我通过 LLM 评测检查回答质量，并在交付前核验来源。证据不足时，系统会暂缓作答。生产环境也由我搭建、部署和监控。\n\n这段经历是我工程生涯的开篇。我学会了在需求还未明朗时做判断，也学会了在功能交付之后，继续为它的运行负责。', stack:'FastAPI · PostgreSQL · Docker · Coolify',note:'产品细节受保密协议约束。'}
     ],educationLabel:'教育',education:['鲁汶大学 · 工程技术学士（ICT）· 2024 至今'],
     worksTitle:'项目',worksAbstract:'构建、验证，让它真正工作。',worksMargin:'三个项目。\n把系统变成可见之物。',
@@ -123,11 +123,11 @@ export const copy = {
 export const skills = {
   en: [
     ['Python · SQL · FastAPI', 'PostgreSQL (RLS) · Alembic', 'Redis · pgvector', 'RAG · LLM evaluation', 'Docker · Kubernetes · Coolify', 'Prometheus · Grafana'],
-    ['TypeScript · React · Next.js', 'Flask · Pandas · Databricks', 'AWS · Collibra API']
+    ['TypeScript · React · Next.js', 'Flask · Pandas · Databricks', 'AWS S3 / IAM · Collibra API', 'Strapi · Zod · Datadog']
   ],
   zh: [
     ['Python · SQL · FastAPI', 'PostgreSQL 行级安全（RLS） · Alembic', 'Redis · pgvector', 'RAG · LLM 评测', 'Docker · Kubernetes · Coolify', 'Prometheus · Grafana'],
-    ['TypeScript · React · Next.js', 'Flask · Pandas · Databricks', 'AWS · Collibra API']
+    ['TypeScript · React · Next.js', 'Flask · Pandas · Databricks', 'AWS S3 / IAM · Collibra API', 'Strapi · Zod · Datadog']
   ]
 };
 export type Copy = typeof copy[Locale];

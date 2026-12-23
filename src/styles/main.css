@@ -296,6 +296,10 @@ html:not(.sea-whole) .map{background:var(--paper)}
 .job-text{max-width:60rem}
 .job-text p+p{margin-top:.9em}
 .job-text:not(.columns){max-width:36em}
+.job-points{max-width:36em;margin:1.1em 0 0;padding-left:1.1em;list-style:disc}
+.job-points li+li{margin-top:.45em}
+.job-points li::marker{color:var(--brand)}
+.job-learned{max-width:36em;margin-top:1.1em}
 
 .about>header,.works>header,.toolkit>header{row-gap:0}
 .works>header .seal,.toolkit>header .seal{grid-column:1/-1}
