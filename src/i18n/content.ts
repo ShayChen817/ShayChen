@@ -60,7 +60,7 @@ export const copy = {
     awards:[
       { figure:'tree', year:'2026', titles:['Grand Prize','Best Technical Award'], event:'Next Level Challenge, Leuven', detail:'Won the Collibra Track, and the technical award across all tracks. More than 300 participants.', project:'Ask Your Data', href:'#data' },
       { figure:'ring', year:'2025', titles:['Grand Prize'], event:'WAIB Summit, Monaco', detail:'Won the CAMP Network Track.', project:'Aqua Seal', href:'#aqua' },
-      { figure:'arm', year:'', titles:['First Prize'], event:'20th Beijing Youth Robot Competition', detail:'Held online. A second prize in Comprehensive Skills followed at the 21st Beijing Robot Competition.', project:'', href:'' },
+      { figure:'arm', year:'2020', titles:['First Prize'], event:'20th Beijing Youth Robot Competition', detail:'Held online. A second prize in Comprehensive Skills followed at the 21st Beijing Robot Competition.', project:'', href:'' },
       { figure:'rover', year:'2019', titles:['First Prize','Champion, Comprehensive Skills'], event:'Haidian District Youth Robot Competition, Beijing', detail:'', project:'', href:'' }
     ], artTitle:'Music & art direction', artAbstract:'The other side of the practice.', artRole:'Art & Design Director', artMargin:'Sound takes shape.\nA visual language for music.',
     earlyStage:'Early days, on stage', atticRole:'High-school band · Guitarist', atticText:'Performed with The Attic, my high-school band, for an audience of more than 500.', audience:'PEOPLE IN THE AUDIENCE',
@@ -110,7 +110,7 @@ export const copy = {
     ],awardsTitle:'奖项',awardsHint:'灯随指针而动。',awards:[
       { figure:'tree', year:'2026', titles:['总冠军','全场最佳技术奖'], event:'Next Level Challenge，鲁汶', detail:'Collibra 赛道总冠军，并获全场技术奖。参赛者超过 300 人。', project:'Ask Your Data', href:'#data' },
       { figure:'ring', year:'2025', titles:['总冠军'], event:'WAIB Summit，摩纳哥', detail:'CAMP Network 赛道总冠军。', project:'Aqua Seal', href:'#aqua' },
-      { figure:'arm', year:'', titles:['一等奖'], event:'第二十届北京市青少年机器人竞赛', detail:'线上举行。随后在第二十一届北京市机器人竞赛获综合技能二等奖。', project:'', href:'' },
+      { figure:'arm', year:'2020', titles:['一等奖'], event:'第二十届北京市青少年机器人竞赛', detail:'线上举行。随后在第二十一届北京市机器人竞赛获综合技能二等奖。', project:'', href:'' },
       { figure:'rover', year:'2019', titles:['一等奖','综合技能冠军'], event:'海淀区青少年机器人竞赛', detail:'', project:'', href:'' }
     ],artTitle:'音乐与艺术指导',artAbstract:'实践的另一面。',artRole:'艺术设计总监',artMargin:'让声音有形。\n为音乐建立视觉语言。',
     earlyStage:'更早的舞台',atticRole:'高中乐队 · 吉他手',atticText:'高中时与乐队 The Attic 一起，曾面向 500 多位观众现场演出。',audience:'现场观众',
