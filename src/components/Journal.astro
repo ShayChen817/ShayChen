@@ -120,7 +120,7 @@ const holds = [...new Map(tools.flat().flatMap(({ refs }) => refs.map(r => [r.na
     <section id="abstract" class="about" data-chapter data-tint=".004 .010 .016">
       <header><Seal n={0} /><h2 data-enter="surface">{t.abstractTitle.split('\n').map((line,i)=><span style={`--i:${i}`}>{line}{i===0 && '\n'}</span>)}</h2></header>
       <div class="about-body">
-        <Figure class="portrait" enter="surface" name="portrait" alt={t.portraitAlt} caption={t.portraitCaption} number={1} />
+        <Figure class="portrait" enter="surface" sizes="(max-width: 900px) 15rem, 24vw" name="portrait" alt={t.portraitAlt} caption={t.portraitCaption} number={1} />
         <div class="prose" data-enter="surface">{paragraphs(t.abstract).map((p,i)=><p style={`--i:${i}`}>{p}</p>)}<img class="signature" style="--i:5" src={sitePath('/assets/brand/signature.svg')} alt="Shay" width="160" height="59" loading="lazy" /></div>
       </div>
     </section>
