@@ -258,7 +258,7 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
   let elapsed = Number(canvas.dataset.start || 9), previous = 0, frame = 0, frames = 0, flow = 0, lastScroll = travel(), slow = 0, quick = 0, depth = 0, dead = false;
   const nextDrop = { at: elapsed + 2.5, done: false };
   /** A first visit opens on a sheet of paper. While it is there nothing is drawn: everything heavy is prepared behind it. */
-  let paper = reduced.matches ? null : firstDrop(), warm = false, readyAt = 0, named = false, prepared = !prepare, hurried = false;
+  let paper = reduced.matches ? null : firstDrop(), warm = false, primed = false, calm = 0, heldAt = 0, readyAt = 0, readyFor = 0, named = false, prepared = !prepare, hurried = false;
   if (paper) for (const kind of ['wheel', 'touchmove', 'keydown']) addEventListener(kind, () => { hurried = true; }, { passive: true, once: true });
   function hold(now: number) {
     readyAt ||= now;
@@ -271,7 +271,12 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
     // so that nothing is still loading once the paper has gone. Someone who is already pulling at the page waits less.
     const whole = reelReady();
     const enough = prepared && (whole || !reelJob && !!fullJob) || now > Math.max(readyAt + 300, Math.min(readyAt + (hurried ? 5000 : 14000), 22000));
-    return !(named && enough && paper!.landed());
+    if (!(named && enough && paper!.landed())) return true;
+    // A program costs most the first time it draws. That happens here, behind the paper, and the ink only moves on once frames are even again.
+    readyFor ||= now;
+    if (!primed) { primed = true; draw(.016); heldAt = now; return true; }
+    calm = now - heldAt < 34 ? calm + 1 : 0; heldAt = now;
+    return calm < 5 && now - readyFor < 1500;
   }
 
   function simulate(dt: number) {
@@ -414,8 +419,8 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
       reveal();
       if (hold(now)) { previous = now; request(); return; }
       paper.begin(); previous = now;
-      const at = paper.at; drops.push([at[0], at[1], 30, .5]);
-      nextDrop.at = elapsed + 5.5;
+      // One drop is the whole opening: none follows it, in the sea or on the name.
+      nextDrop.done = true;
     }
     const gap = now - previous;
     // Full rate at the surface or while the water is being touched; half rate while reading.
