@@ -55,25 +55,25 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
     for (let i = 0; i < count; i++) { const n = gl!.getActiveUniform(p, i)!.name; at[n] = gl!.getUniformLocation(p, n); }
     return { p, at };
   }
-  const { vertex: _, voyage: voyageSource, blow: blowSource, seedNoise, ...sources } = glsl;
-  // The first picture needs a fraction of what the page needs later, so the light pass starts as a short version of itself.
-  const lite = sources.surface.replace('out vec4 o;', 'out vec4 o;\n#define LITE');
-  const jobs = Object.entries({ ...sources, surface: lite, seed: seedNoise }).map(([name, source]) => [name, begin(source)] as const);
-  // The opening shot is the heaviest program and is not needed until the first scroll.
-  let reelJob: ReturnType<typeof begin> | null = null, blowJob: ReturnType<typeof begin> | null = null, fullJob: ReturnType<typeof begin> | null = null;
+  /** A first visit opens on a sheet of paper. While it is there nothing is drawn: everything heavy is prepared behind it. */
+  let paper = reduced.matches ? null : firstDrop(), prepared = !prepare;
+  if (paper) {
+    root.classList.add('is-brewing');
+    // The exhibits are built while the graphics driver works on the shaders. A tick later, once the page's own script has run through.
+    void Promise.resolve().then(() => prepare?.(true)).finally(() => { prepared = true; });
+  }
+  const { vertex: _, surface, voyage: voyageSource, blow: blowSource, seedNoise, ...sources } = glsl;
+  // The first picture needs a fraction of what the page needs later, so the light pass has a short version of itself.
+  const lite = surface.replace('out vec4 o;', 'out vec4 o;\n#define LITE');
+  type Job = ReturnType<typeof begin>;
+  let reelJob: Job | null = null, blowJob: Job | null = null, fullJob: Job | null = null, whole = false;
   const pass = {} as Record<Exclude<keyof typeof glsl, 'vertex' | 'seedNoise'> | 'seed', Program>;
-  try {
-    while (!jobs.every(([, job]) => job.done())) await new Promise(requestAnimationFrame);
-    for (const [name, job] of jobs) pass[name as keyof typeof pass] = finish(job);
-    canvas.dataset.built = performance.now().toFixed(0);
-  } catch (error) { console.warn('Ink sea unavailable:', error); return false; }
-  /** The rest is compiled once the first picture is up, while the name is being written. */
-  function later() {
+  /** The full light pass and the opening shot, by far the slowest to compile. */
+  function heavy() {
     if (fullJob) return;
-    fullJob = begin(sources.surface);
+    fullJob = begin(surface);
     if (!reduced.matches || canvas.dataset.force) { reelJob = begin(voyageSource); blowJob = begin(blowSource); }
   }
-  let whole = false;
   function wholeReady() {
     if (whole) return true;
     if (!fullJob?.done()) return false;
@@ -85,6 +85,23 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
     if (!reelJob?.done() || !blowJob?.done()) return false;
     try { pass.blow = finish(blowJob); pass.voyage = finish(reelJob); canvas.dataset.reel = performance.now().toFixed(0); rehearse(); return true; } catch (error) { console.warn('Opening shot unavailable:', error); reelJob = null; root.classList.remove('film'); return false; }
   }
+
+  try {
+    // Behind the paper everything starts at once and the short light pass is skipped, unless this machine turns out to need it.
+    // Without paper the first picture comes first, and the rest follows while the name is being written.
+    if (paper) heavy();
+    const jobs = Object.entries({ ...sources, seed: seedNoise }).map(([name, source]) => [name, begin(source)] as const);
+    let liteJob: Job | null = paper ? null : begin(lite);
+    const lit = () => !!(liteJob?.done() || fullJob?.done());
+    const asked = performance.now();
+    while (!jobs.every(([, job]) => job.done()) || !lit()) {
+      if (!liteJob && performance.now() - asked > 6000) liteJob = begin(lite);
+      await new Promise(requestAnimationFrame);
+    }
+    for (const [name, job] of jobs) pass[name as keyof typeof pass] = finish(job);
+    if (!wholeReady()) pass.surface = finish(liteJob ?? begin(lite));
+    canvas.dataset.built = performance.now().toFixed(0);
+  } catch (error) { console.warn('Ink sea unavailable:', error); return false; }
 
   /** Buffers and first draw of the opening film, done before anyone scrolls into it. */
   function rehearse() {
@@ -257,26 +274,23 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
 
   let elapsed = Number(canvas.dataset.start || 9), previous = 0, frame = 0, frames = 0, flow = 0, lastScroll = travel(), slow = 0, quick = 0, depth = 0, dead = false;
   const nextDrop = { at: elapsed + 2.5, done: false };
-  /** A first visit opens on a sheet of paper. While it is there nothing is drawn: everything heavy is prepared behind it. */
-  let paper = reduced.matches ? null : firstDrop(), warm = false, primed = false, calm = 0, heldAt = 0, readyAt = 0, readyFor = 0, named = false, prepared = !prepare, hurried = false;
+  let warm = false, primed = false, calm = 0, pace = 1e3, heldAt = 0, readyAt = 0, readyFor = 0, named = false, hurried = false;
   if (paper) for (const kind of ['wheel', 'touchmove', 'keydown']) addEventListener(kind, () => { hurried = true; }, { passive: true, once: true });
   function hold(now: number) {
     readyAt ||= now;
-    if (!warm) {
-      warm = true; elapsed += .016; simulate(.016); draw(.016);
-      root.classList.add('is-brewing');
-      void prepare?.(true).finally(() => { prepared = true; });
-    }
+    if (!warm) { warm = true; primed = whole; elapsed += .016; simulate(.016); draw(.016); }
     // The opening film is the slowest thing to compile: seconds, on integrated graphics. The ink soaks until it is there,
     // so that nothing is still loading once the paper has gone. Someone who is already pulling at the page waits less.
-    const whole = reelReady();
-    const enough = prepared && (whole || !reelJob && !!fullJob) || now > Math.max(readyAt + 300, Math.min(readyAt + (hurried ? 5000 : 14000), 22000));
+    const ready = reelReady();
+    const enough = prepared && (ready || !reelJob && !!fullJob) || now > Math.max(readyAt + 300, Math.min(readyAt + (hurried ? 4000 : 9000), 20000));
     if (!(named && enough && paper!.landed())) return true;
     // A program costs most the first time it draws. That happens here, behind the paper, and the ink only moves on once frames are even again.
     readyFor ||= now;
     if (!primed) { primed = true; draw(.016); heldAt = now; return true; }
-    calm = now - heldAt < 34 ? calm + 1 : 0; heldAt = now;
-    return calm < 5 && now - readyFor < 1500;
+    // Even, whatever this screen's own pace is.
+    const gap = now - heldAt; heldAt = now; pace = Math.min(pace, gap);
+    calm = gap < Math.max(34, pace * 1.4) ? calm + 1 : 0;
+    return calm < 4 && now - readyFor < 600;
   }
 
   function simulate(dt: number) {
@@ -478,7 +492,7 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
   const layout = new ResizeObserver(() => { measure(); request(); });
   layout.observe(document.body);
   resize();
-  setTimeout(later, reduced.matches ? 0 : 60);
+  if (!paper) setTimeout(heavy, reduced.matches ? 0 : 60);
   if (!paper && !reduced.matches) setTimeout(() => void prepare?.(false), 1200);
   void letter().then(() => { named = true; measure(); });
   document.fonts?.ready.then(measure);

@@ -323,7 +323,9 @@ void main(){
   }
   if(!behind&&(!hit||t>60.)){ o0=vec4(0.); o1=vec4(0.); o2=vec4(0.,0.,99.,spray); return; }
   float e=.0016*(1.+t*1.6); vec2 k=vec2(1.,-1.);
-  vec3 n=normalize(k.xyy*field(p+k.xyy*e)+k.yyx*field(p+k.yyx*e)+k.yxy*field(p+k.yxy*e)+k.xxx*field(p+k.xxx*e));
+  vec3 n=vec3(0.);
+  for(int i=0;i<4+min(0,int(time));i++){ vec3 way=i==0?k.xyy:(i==1?k.yyx:(i==2?k.yxy:k.xxx)); n+=way*field(p+way*e); }
+  n=normalize(n);
   if(t>far*.6) n=normalize(mix(n,vec3(0.,1.,0.),smoothstep(far*.6,far,t)));
   vec2 world=vec2(p.x/aspect+.5,p.z+.5);
   vec4 c=textureLod(car,clamp(world,0.,1.),0.); vec2 inside=smoothstep(vec2(0.),vec2(.12),world)*smoothstep(vec2(0.),vec2(.12),1.-world); c*=mix(1.,inside.x*inside.y,smoothstep(.02,.20,1.+view.x*.6366+0.));
@@ -435,7 +437,7 @@ float silky(vec2 p){ // cubic filtering: the derivative of this is what you see
   vec2 t=p*64.-.5,i=floor(t),f=fract(t); vec2 a=f*f*f,b=(1.-f)*(1.-f)*(1.-f);
   vec2 w0=b/6.,w1=(4.-6.*f*f+3.*a)/6.,w3=a/6.,w2=1.-w0-w1-w3,g0=w0+w1,g1=w2+w3,h0=w1/g0-.5+0.,h1b=w3/g1+1.5;
   vec4 c=vec4(i.xyxy)+vec4(h0,h1b); c/=1024.;
-  return mix(mix(texture(noise,c.zw).r,texture(noise,c.xw).r,g0.x),mix(texture(noise,c.zy).r,texture(noise,c.xy).r,g0.x),g0.y);
+  return mix(mix(textureLod(noise,c.zw,0.).r,textureLod(noise,c.xw,0.).r,g0.x),mix(textureLod(noise,c.zy,0.).r,textureLod(noise,c.xy,0.).r,g0.x),g0.y);
 }
 float drape(vec2 p){
   float t=time*.045;
@@ -444,30 +446,26 @@ float drape(vec2 p){
   return (.5+.5*sin(f*4.4))*.68+(.5+.5*sin(f*10.7+a*9.))*.15+(.5+.5*sin(f*23.+b*13.))*.022;
 }
 vec3 satin(vec2 p){
-  float e=.006,h=drape(p); vec2 d=vec2(drape(p+vec2(e,0.))-h,drape(p+vec2(0.,e))-h)/e;
+  // Three samples of one fold. Written as a loop of a length the compiler cannot know, so it is compiled once.
+  float e=.006,h=0.; vec2 d=vec2(0.);
+  for(int i=0;i<3+min(0,int(time));i++){ float v=drape(p+(i==1?vec2(e,0.):(i==2?vec2(0.,e):vec2(0.)))); if(i==0) h=v; else if(i==1) d.x=(v-h)/e; else d.y=(v-h)/e; }
   vec3 n=normalize(vec3(-d*.46,1.));
   float wide=pow(clamp(dot(n,normalize(vec3(-.62,.40,.68))),0.,1.),9.),tight=pow(clamp(dot(n,normalize(vec3(-.50,.55,.72))),0.,1.),70.);
   float back=pow(clamp(dot(n,normalize(vec3(.80,-.25,.42))),0.,1.),14.);
   float weave=.94+.12*n2(p*vec2(9.,3.));
   return (vec3(.0045,.0052,.0075)+vec3(.135,.155,.188)*wide+vec3(.62,.68,.74)*tight*.70+vec3(.040,.072,.110)*back)*weave;
 }
-void main(){
+/** Everything but the cloth. */
+vec3 scene(){
 #ifdef LITE
   const bool movie=false;
 #else
   bool movie=film>.5;
 #endif
   vec2 s=vec2(1./aspect,1.);
-#ifndef LITE
-  if(sunk>.5){ // the lens is under water: another pass has the picture, this one only brings the cloth
-    vec3 dark=vec3(0.); float hem=silk*1.45-(1.-uv.y)*.30-(nz(vec2(uv.x*aspect*2.4,uv.y*1.2+time*.05))-.5)*.55;
-    if(silk>.001) dark=satin(vec2(uv.x*aspect,uv.y))*settle*smoothstep(.0,.42,hem);
-    o=vec4(dark,1.); return;
-  }
-#endif
   vec4 N=vec4(0.,1.,0.,0.),P=vec4(0.,0.,1.5,0.); vec3 rd=vec3(0.,-1.,0.);
   if(movie){
-    N=texture(geo,uv); P=texture(pos,uv);
+    N=textureLod(geo,uv,0.); P=textureLod(pos,uv,0.);
     float cp=cos(view.x),sp=sin(view.x),cr=cos(view.y),sr=sin(view.y);
     vec2 q=mat2(cr,sr,-sr,cr)*((uv-.5)*vec2(aspect,1.)*2.*view.z);
     rd=normalize(vec3(0.,sp,cp)+vec3(1.,0.,0.)*q.x+vec3(0.,cp,-sp)*q.y);
@@ -475,15 +473,15 @@ void main(){
   float water=1.;
   if(movie){ // the silhouette of the flood is softened over neighbouring rays, like spray
     vec2 px=.75/vec2(textureSize(geo,0)); water=0.;
-    for(int i=0;i<4;i++) water+=length(texture(geo,uv+px*vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.)).xyz)*.25;
+    for(int i=0;i<4;i++) water+=length(textureLod(geo,uv+px*vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.),0.).xyz)*.25;
     water=smoothstep(.30,.86,water);
   }
   vec3 geoN=movie?normalize(N.xyz+vec3(0.,1e-3,0.)):vec3(0.,1.,0.);
   vec2 W=uv+P.xy, Wc=clamp(W,0.,1.); vec2 io=movie?smoothstep(vec2(0.),vec2(.10),W)*smoothstep(vec2(0.),vec2(.10),1.-W):vec2(1.); float here=mix(1.,io.x*io.y,smoothstep(.02,.20,1.-abs(rd.y)));
-  vec4 c=texture(car,Wc)*here;
-  vec2 g=vec2(texture(rip,Wc+vec2(rpx.x,0.)).x-texture(rip,Wc-vec2(rpx.x,0.)).x,
-              texture(rip,Wc+vec2(0.,rpx.y)).x-texture(rip,Wc-vec2(0.,rpx.y)).x)*here;
-  float hgt=texture(rip,Wc).x*here;
+  vec4 c=textureLod(car,Wc,0.)*here;
+  vec2 g=vec2(textureLod(rip,Wc+vec2(rpx.x,0.),0.).x-textureLod(rip,Wc-vec2(rpx.x,0.),0.).x,
+              textureLod(rip,Wc+vec2(0.,rpx.y),0.).x-textureLod(rip,Wc-vec2(0.,rpx.y),0.).x)*here;
+  float hgt=textureLod(rip,Wc,0.).x*here;
   float air0=1.-lift; vec4 k=textureLod(pig,uv+lean*.35*air0*float(!movie),0.);
   // Folds are lit from their own depth, measured per unit of height so quality never changes the light.
   vec2 e=ppx*1.25; float unit=1./(2.5*ppx.y);
@@ -600,7 +598,7 @@ void main(){
 #endif
   // Raden: shell slivers inlaid in lacquer. Its own substance, its own light, its own slow time.
   if(nameOn>.001){
-    vec4 x=texture(wax,Wc)*here;
+    vec4 x=textureLod(wax,Wc,0.)*here;
     vec2 wp=vec2((W.x-.5)*aspect,W.y-.5), home=vec2(nameBox.x*aspect,nameBox.y);
     float soft=smoothstep(.25,1.,x.b), gone=taken(wp), melt=smoothstep(.018,.17,length(x.xy)), torn=max(melt,gone*.8);
     // What the water loosens it also drags out, down the slope of the shore.
@@ -658,7 +656,7 @@ void main(){
   if(gild>.001){
     vec2 fp=vec2(uv.x*aspect,uv.y); vec2 ld=(lamp.xy-uv)/s; float pool=exp(-dot(ld,ld)*3.2);
     col*=1.-.80*gild; col+=vec3(.115,.070,.026)*pool*.42*gild;
-    vec4 leaf=shell(fp*36.+(texture(car,uv).xy*36.)+vec2(0.,time*.03)); vec2 lh=h2(leaf.yz+17.),lt=h2(leaf.yz+5.);
+    vec4 leaf=shell(fp*36.+(textureLod(car,uv,0.).xy*36.)+vec2(0.,time*.03)); vec2 lh=h2(leaf.yz+17.),lt=h2(leaf.yz+5.);
     float flake=step(.935,lh.x)*smoothstep(.10+.25*lt.x,.15+.25*lt.x,leaf.x);
     vec3 ln=normalize(vec3((lt-.5)*1.3+vec2(sin(time*.5+lh.y*40.),cos(time*.4+lh.x*70.))*.16,1.)),lk=normalize(vec3(ld*1.6,.55)+vec3(0.,0.,1.));
     float glint=pow(clamp(dot(ln,lk),0.,1.),26.);
@@ -698,10 +696,16 @@ void main(){
     col=mix(col,col*.72+vec3(.060,.098,.118),band*.75);
     col+=(vec3(.62,.22,.12)*path*.55+vec3(.24,.32,.36)*.30)*glit*band*dawn;
   }
+#endif
+  return col;
+}
+void main(){
+  // Under water another pass has the picture, and this one only brings the cloth.
+  vec3 col=vec3(0.); if(sunk<.5) col=scene();
+#ifndef LITE
   if(silk>.001){
-    float hem=silk*1.45-uv.y*.0-(1.-uv.y)*.30-(nz(vec2(uv.x*aspect*2.4,uv.y*1.2+time*.05))-.5)*.55;
-    float over=smoothstep(.0,.42,hem);
-    col=mix(col,satin(vec2(uv.x*aspect,uv.y))*settle,over);
+    float hem=silk*1.45-(1.-uv.y)*.30-(nz(vec2(uv.x*aspect*2.4,uv.y*1.2+time*.05))-.5)*.55;
+    col=mix(col,satin(vec2(uv.x*aspect,uv.y))*settle,smoothstep(.0,.42,hem));
   }
 #endif
   o=vec4(max(col,0.),1.);

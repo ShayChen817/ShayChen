@@ -1,6 +1,6 @@
 const root = document.documentElement;
 /** Seconds from the first wet edge to a page without paper. */
-const LENGTH = 3.4;
+const LENGTH = 2.8;
 
 /** Takes the paper away without the sea: no WebGL, or the sea could not start. */
 export function giveUp() {
