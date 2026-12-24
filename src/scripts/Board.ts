@@ -120,7 +120,7 @@ export default function board(root: HTMLElement) {
     }
     canvas.dataset.shut = close.toFixed(2);
     return !calm.matches;
-  });
+  }, undefined, () => Math.abs(aim - shut) < .002 && Math.abs(leanTo - lean) < .002 && lifted < 0);
   canvas.addEventListener('pointermove', e => {
     const r = canvas.getBoundingClientRect(); leanTo = (e.clientX - r.left) / r.width * 2 - 1;
     const y = (e.clientY - r.top) / r.height; lifted = shut > .6 ? -1 : Math.max(0, Math.min(4, Math.floor((y - .16) / .15))); wake();

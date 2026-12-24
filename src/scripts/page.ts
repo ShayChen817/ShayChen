@@ -61,31 +61,42 @@ const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-chapte
 const languages = document.querySelectorAll<HTMLAnchorElement>('[data-language]');
 const awards = $<HTMLElement>('.awards')!, cut = $<HTMLElement>('[data-slit]')!, shore = $<HTMLElement>('[data-dawn]')!, slit = $<HTMLElement>('.slit')!;
 const clamp = (v: number) => Math.max(0, Math.min(1, v)), ease = (v: number) => { const x = clamp(v); return x * x * (3 - 2 * x); };
-let lastY = scrollY, queued = false, shut = 0;
+const root = document.documentElement;
+let lastY = scrollY, queued = false, shut = 0, here = -2;
+/** Where things are on the page. Read when the layout changes, not on every scroll. */
+let tops: number[] = [], gold = { top: 0, bottom: 0 }, hitTop = 0, shoreTop = 0;
+function survey() {
+  const top = (el: Element) => el.getBoundingClientRect().top + scrollY;
+  tops = sections.map(top); gold = { top: top(awards), bottom: top(awards) + awards.offsetHeight }; hitTop = top(cut); shoreTop = top(shore);
+}
 /** How each chapter is cut to the next. Positions are measured in screens from the top. */
 function direct() {
-  const h = innerHeight, gold = awards.getBoundingClientRect(), hit = cut.getBoundingClientRect().top / h, light = shore.getBoundingClientRect();
+  const h = innerHeight, y = scrollY, hit = (hitTop - y) / h;
   // House lights down for the awards, and up again after them.
-  scene.gild = Math.min(ease((h * .82 - gold.top) / (h * .62)), ease((gold.bottom - h * .28) / (h * .52)));
+  scene.gild = Math.min(ease((h * .82 - gold.top + y) / (h * .62)), ease((gold.bottom - y - h * .28) / (h * .52)));
   if (scene.gild < .04) scene.lamp = null;
   // The frame closes to a line on the last award and opens on the first chord.
   const close = ease((1.02 - hit) / .34), open = ease((.50 - hit) / .34), before = shut; shut = close * (1 - open);
-  slit.style.setProperty('--shut', shut.toFixed(4)); slit.classList.toggle('is-on', shut > .001);
+  if (shut !== before) slit.style.setProperty('--shut', shut.toFixed(4)); slit.classList.toggle('is-on', shut > .001);
   if (before > .97 && hit < .50 && !slit.classList.contains('is-struck')) slit.classList.add('is-struck');
   if (hit > 1.05 || hit < -.4) slit.classList.remove('is-struck');
-  scene.dawn = ease((h * .85 - light.top) / (h * 1.05));
+  scene.dawn = ease((h * .85 - shoreTop + y) / (h * 1.05));
 }
 function onScroll() {
   queued = false; direct();
   const y = scrollY;
   if (Math.abs(y - lastY) > 6) { header.classList.toggle('is-away', y > lastY && y > 160 && !menu.open); lastY = y; }
-  document.documentElement.classList.toggle('is-ashore', sections[0].getBoundingClientRect().top < innerHeight * .6);
-  const current = sections.filter(s => s.getBoundingClientRect().top <= innerHeight * .45).at(-1);
+  root.classList.toggle('is-ashore', tops[0] - y < innerHeight * .6);
+  const at = tops.findLastIndex(top => top - y <= innerHeight * .45);
+  if (at === here) return;
+  here = at; const current = sections[at];
   rail.forEach(a => { if (current && a.hash === `#${current.id}`) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
   languages.forEach(a => { a.href = sitePath(`/${a.dataset.language}/${current ? '#' + current.id : ''}`); });
 }
-addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(onScroll); } }, { passive: true });
-onScroll();
+const follow = () => { if (!queued) { queued = true; requestAnimationFrame(onScroll); } };
+addEventListener('scroll', follow, { passive: true });
+new ResizeObserver(() => { survey(); follow(); }).observe(document.body);
+survey(); onScroll();
 header.addEventListener('focusin', () => header.classList.remove('is-away'));
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.open) { menu.open = false; $<HTMLElement>('summary', menu)?.focus(); } });
@@ -103,7 +114,6 @@ if (copy) {
 }
 
 // Entrances happen once. If anything here fails, the class that hides them is taken away again.
-const root = document.documentElement;
 try {
   const arrive = new IntersectionObserver(entries => {
     for (const { isIntersecting, target, boundingClientRect } of entries) {
@@ -115,10 +125,10 @@ try {
         el.classList.add('is-struck');
         const r = el.getBoundingClientRect();
         if (r.top > 0 && r.top < innerHeight) dispatchEvent(new CustomEvent('ink-drop', { detail: { x: r.left + r.width / 2, y: r.top + r.height / 2, weight: .10, red: .16 } }));
-      }, 760);
+      }, 530);
       else el.classList.add('is-in');
     }
-  }, { rootMargin: '0px 0px -22% 0px' });
+  }, { rootMargin: '0px 0px -16% 0px' });
   if (root.classList.contains('armed')) document.querySelectorAll('.seal,[data-enter]').forEach(el => arrive.observe(el));
 } catch { root.classList.remove('armed'); }
 

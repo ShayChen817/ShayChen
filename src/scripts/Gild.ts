@@ -42,6 +42,7 @@ export default function gild(root: HTMLElement) {
   });
   const seed = Float32Array.from({ length: N * 4 }, () => rand());
   const tones = ['#2B1D0C', '#4A3315', '#6E4D20', '#946A2E', '#BC8B40', '#DCAE59', '#F1CE82', '#FFEDBE'], bins: number[][] = tones.map(() => []);
+  const leaf = cards.map(card => Array.from(card.querySelectorAll<HTMLElement>('.gold'))); let was = -1;
   const lamp = [.2, .4]; let hand: { x: number; y: number; at: number } | null = null, clock = 0;
   root.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') hand = { x: e.clientX, y: e.clientY, at: performance.now() }; }, { passive: true });
   root.addEventListener('pointerleave', () => { hand = null; });
@@ -55,10 +56,11 @@ export default function gild(root: HTMLElement) {
     const free = hand && performance.now() - hand.at < 4000, to = free ? [hand!.x / w, hand!.y / h] : narrow ? [.5 + Math.sin(clock * .5) * .2, .62 - sweep * .32] : [.22 + sweep * .50, .56 - Math.sin(sweep * Math.PI) * .22 + Math.sin(clock * .6) * .02];
     for (let k = 0; k < 2; k++) lamp[k] += (to[k] - lamp[k]) * (1 - Math.exp(-dt * (free ? 11 : 4)));
     scene.lamp = box.top < innerHeight * .8 && box.bottom > innerHeight * .4 ? [lamp[0], 1 - lamp[1]] : null;
-    cards.forEach((card, k) => {
-      const d = Math.abs(q - k), seen = 1 - smooth((d - .30) / .13); card.style.setProperty('--seen', seen.toFixed(3)); card.style.setProperty('--drift', ((k - q) * 1).toFixed(3)); card.classList.toggle('is-on', seen > .5);
-      if (seen > .01) card.querySelectorAll<HTMLElement>('.gold').forEach(g => { const r = g.getBoundingClientRect(); g.style.setProperty('--lx', `${(lamp[0] * w - r.left).toFixed(0)}px`); g.style.setProperty('--ly', `${(lamp[1] * h - r.top).toFixed(0)}px`); });
-    });
+    // Every position is read before anything is written, so the browser lays the page out once per frame at most.
+    const seen = cards.map((_, k) => 1 - smooth((Math.abs(q - k) - .30) / .13));
+    const lit = leaf.flatMap((all, k) => seen[k] > .01 ? all.map(g => ({ g, r: g.getBoundingClientRect() })) : []);
+    if (q !== was) { was = q; cards.forEach((card, k) => { card.style.setProperty('--seen', seen[k].toFixed(3)); card.style.setProperty('--drift', (k - q).toFixed(3)); card.classList.toggle('is-on', seen[k] > .5); }); }
+    for (const { g, r } of lit) { g.style.setProperty('--lx', `${(lamp[0] * w - r.left).toFixed(0)}px`); g.style.setProperty('--ly', `${(lamp[1] * h - r.top).toFixed(0)}px`); }
     pen.clearRect(0, 0, w, h);
     const size = narrow ? Math.min(w * .92, h * .46) : Math.min(w * .46, h * .84), cx = narrow ? w * .5 : w * .73, cy = narrow ? h * .285 : h * .51, a = shapes[i], b = shapes[i + 1] || a;
     const lx = lamp[0] * w, ly = lamp[1] * h, reach = 1 / (size * size * .30), R = devicePixelRatio > 1 ? 1 : 1.15;

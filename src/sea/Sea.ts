@@ -454,7 +454,8 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
       if (scrollY < 80) drops.push([(nameRect.x + nameRect.w * .47) / width, 1 - (nameRect.y + nameRect.h * .40) / height, 15, .55]);
     }
     // Once the camera has left the lettering, nobody can touch the water, so it is not simulated.
-    if (!(film.s > .5 && film.s < 1)) simulate(Math.max(dt, .008));
+    // The same under paper that covers the whole screen, once the last touch has settled.
+    if (!(film.s > .5 && film.s < 1) && !(resting && elapsed - stirred > 4)) simulate(Math.max(dt, .008));
     resting = draw(dt);
     reveal();
     canvas.dataset.frames = String(++frames);

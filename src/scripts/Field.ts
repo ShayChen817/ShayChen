@@ -92,7 +92,7 @@ export default function field(root: HTMLElement) {
   }, (w, h) => {
     high = h / w; ROWS = Math.max(24, Math.round(COLS * high)); haze.width = COLS; haze.height = ROWS;
     truth = new Float32Array(COLS * ROWS); guess = new Float32Array(COLS * ROWS); doubt = new Float32Array(COLS * ROWS);
-  });
+  }, () => !goal && held < 0);
 
   const inside = (v: number) => Math.max(.03, Math.min(.97, v));
   probes.forEach((b, i) => {

@@ -65,6 +65,6 @@ function rosette(_: HTMLElement, canvas: HTMLCanvasElement) {
     const sealed = Math.max(0, Math.min(1, (all - .62) / .16)); canvas.dataset.share = all.toFixed(2);
     if (sealed > 0) { pen.globalAlpha = sealed; pen.save(); pen.translate(cx, cy); pen.rotate(-.06); pen.scale(1.5 - .5 * sealed, 1.5 - .5 * sealed); const u = R * .115; pen.fillStyle = '#AE3A2E'; pen.fillRect(-u, -u, u * 2, u * 2); pen.strokeStyle = '#F6EEE2'; pen.lineWidth = u * .10; pen.strokeRect(-u * .80, -u * .80, u * 1.6, u * 1.6); for (let i = 0; i < 3; i++) { pen.beginPath(); pen.moveTo(-u * .5, (i - 1) * u * .42); pen.lineTo(u * .5, (i - 1) * u * .42); pen.stroke(); } pen.beginPath(); pen.moveTo(0, -u * .42); pen.lineTo(0, u * .42); pen.stroke(); pen.restore(); }
     pen.globalAlpha = 1; return !calm.matches;
-  });
+  }, undefined, () => !hand);
   canvas.addEventListener('pointermove', e => { const r = canvas.getBoundingClientRect(); hand = { x: e.clientX - r.left, y: e.clientY - r.top }; }); canvas.addEventListener('pointerleave', () => { hand = null; });
 }
