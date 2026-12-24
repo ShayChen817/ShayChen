@@ -14,12 +14,16 @@ export const scene: { lamp: [number, number] | null; gild: number; dawn: number 
  * chapter and the paper sheet, so there is one simulation and one render loop for the page.
  */
 export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement | null, prepare?: (behindPaper: boolean) => Promise<void>): Promise<boolean> {
+  const root = document.documentElement;
+  // The drop is on screen before the graphics chip gets any work: once it is falling, the browser moves it without our help.
+  if (root.classList.contains('steeping')) await Promise.race([
+    new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))), new Promise<void>(done => setTimeout(done, 400)),
+  ]);
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
   if (!gl) return false;
   // Half-float targets hold signed velocity; without them there is no flow to simulate.
   if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return false;
 
-  const root = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const coarse = matchMedia('(pointer: coarse)').matches;
 
