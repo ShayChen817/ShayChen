@@ -1,6 +1,7 @@
 import { sitePath } from '../lib/url';
 import { startSea, scene } from '../sea/Sea';
 import { giveUp } from '../sea/drop';
+import './Folds';
 
 const $ = <T extends Element>(q: string, from: ParentNode = document) => from.querySelector<T>(q);
 const canvas = $<HTMLCanvasElement>('#sea');
@@ -137,6 +138,15 @@ const chop = $<HTMLElement>('.hero-cv')!;
 const bleed = (red: number) => { const r = chop.getBoundingClientRect(); if (r.bottom > 0) dispatchEvent(new CustomEvent('ink-drop', { detail: { x: r.left + r.width * .5, y: r.top + r.height * .62, weight: .16, red } })); };
 addEventListener('sea-signed', () => setTimeout(() => bleed(.62), 190), { once: true });
 chop.addEventListener('click', () => bleed(.8));
+// Picked up, it leans towards the pointer and lets one drop of cinnabar go.
+if (matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) {
+  chop.addEventListener('pointerenter', () => bleed(.5));
+  chop.addEventListener('pointermove', e => {
+    const r = chop.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    chop.style.setProperty('--lean-x', `${(-y * 22).toFixed(1)}deg`); chop.style.setProperty('--lean-y', `${(x * 26).toFixed(1)}deg`);
+  }, { passive: true });
+  chop.addEventListener('pointerleave', () => { chop.style.removeProperty('--lean-x'); chop.style.removeProperty('--lean-y'); });
+}
 
 // The months a stroke covers darken with it.
 const months = Array.from(document.querySelectorAll<HTMLElement>('[data-month]'));

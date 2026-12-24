@@ -291,6 +291,17 @@ html:not(.sea-whole) .map{background:var(--paper)}
 .job-points li+li{margin-top:.45em}
 .job-points li::marker{color:var(--brand)}
 .job-learned{max-width:36em;margin-top:1.1em}
+/* The long entries show their headline and open under the pointer, a tap or a key (Folds.ts). */
+.job-toggle{text-align:left;letter-spacing:inherit;line-height:inherit}
+.job-toggle .icon{display:none}
+@media screen and (scripting:enabled){
+  .job-toggle .icon{display:inline-block;margin-left:.6em;vertical-align:.12em;color:var(--brand);transition:transform .42s cubic-bezier(.2,.7,.2,1)}
+  .job-more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .42s cubic-bezier(.2,.7,.2,1)}
+  .job-more>div{min-height:0;overflow:hidden;visibility:hidden;opacity:0;transition:opacity .22s,visibility 0s .42s}
+  .job.is-open .job-more{grid-template-rows:1fr}
+  .job.is-open .job-more>div{visibility:visible;opacity:1;transition:opacity .36s .08s,visibility 0s}
+  .job.is-open .job-toggle .icon{transform:rotate(180deg)}
+}
 
 .about>header,.works>header,.toolkit>header{row-gap:0}
 .works>header .seal,.toolkit>header .seal{grid-column:1/-1}
@@ -331,12 +342,20 @@ html:not(.sea-whole) .map{background:var(--paper)}
 .cv-word{font:400 52px/1 var(--display);fill:#F6EEE2;letter-spacing:-1.5px}
 .cv-han{font:400 23px/1 'LXGW WenKai','Noto Serif SC',serif;fill:#F6EEE2;letter-spacing:3px}
 .hero-cv::before{content:'';position:absolute;inset:12% 4% -4%;border-radius:4px;background:#000;filter:blur(10px);opacity:0;transition:opacity .3s,transform .34s cubic-bezier(.2,.9,.25,1)}
+.cv-seal{position:relative;transform:perspective(420px) rotateX(var(--lean-x,0deg)) rotateY(var(--lean-y,0deg));transition:transform .22s ease-out}
+/* Lifted, the seal leaves its print where it stood; the print also keeps the pointer inside while the seal moves. */
+.hero-cv::after{content:'';position:absolute;z-index:-1;inset:3% 5%;border-radius:3px;background:#A8372B;box-shadow:inset 0 0 0 4px #A8372B,inset 0 0 0 5px #F6EEE2;opacity:0;transition:opacity .3s,transform .34s cubic-bezier(.2,.9,.25,1)}
+.hero-cv:is(:hover,:focus-visible)::after{opacity:.5;transform:translate(6px,14px) rotate(3.5deg)}
+.cv-frame,.cv-rule{stroke-dasharray:1}
+.hero-cv:is(:hover,:focus-visible) .cv-frame{animation:cut .72s cubic-bezier(.5,.05,.2,1) both}
+.hero-cv:is(:hover,:focus-visible) .cv-rule{animation:cut .34s cubic-bezier(.5,.05,.2,1) .42s both}
+@keyframes cut{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 .hero-cv:is(:hover,:focus-visible){color:#C4402F;transform:rotate(0deg) translateY(-7px)}
 .hero-cv:is(:hover,:focus-visible)::before{opacity:.75;transform:translateY(10px)}
 .hero-cv:active{transform:rotate(1deg) scale(.95);transition-duration:.07s}
 .hero-cv:active::before{opacity:0}
 .film.sea-lettered:not(.sea-signed) .hero-cv{opacity:0;pointer-events:none}
-.film.sea-signed .hero-cv{animation:sign .46s cubic-bezier(.3,.05,.2,1) both}
+.film.sea-signed .hero-cv{animation:sign .46s cubic-bezier(.3,.05,.2,1) backwards}
 @keyframes sign{0%{opacity:0;transform:rotate(-9deg) translateY(-34px) scale(1.7);filter:blur(5px)}52%{opacity:1;transform:rotate(3.5deg) scale(.94);filter:none}72%{transform:rotate(3.5deg) scale(.95)}100%{opacity:1;transform:rotate(3.5deg)}}
 
 /* ---------- Entrances. Each is held by .armed and let go by .is-in ---------- */

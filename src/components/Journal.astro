@@ -147,11 +147,13 @@ const holds = [...new Map(tools.flat().flatMap(({ refs }) => refs.map(r => [r.na
             <div class="job-body">
               <div class="job-head"><h3><a href={j.url} target="_blank" rel="noopener noreferrer">{j.name}<Icon name="arrow" size={17}/></a></h3><img class="job-logo" src={sitePath(`/assets/brand/${j.logo}`)} alt={`${j.name} logo`} width="180" height="60" loading="lazy"/></div>
               <p class="job-role">{j.role}</p>
-              {j.headline && <h4>{j.headline}</h4>}
+              {j.headline && <h4><button type="button" class="job-toggle" aria-expanded="false" aria-controls={`${j.id}-more`}>{j.headline}<Icon name="down" size={22}/></button></h4>}
+              <div id={`${j.id}-more`} class:list={{'job-more':j.headline}}><div>
               <div class:list={['job-text',{columns:j.text.length>400}]}>{paragraphs(j.text).map(p=><p>{p}</p>)}</div>
               {j.points.length>0 && <ul class="job-points">{j.points.map(p=><li>{p}</li>)}</ul>}
               {j.learned && <p class="job-learned">{j.learned}</p>}
               {j.stack && <p class="job-stack">{j.stack}</p>}{j.note && <p class="job-note">{j.note}</p>}
+              </div></div>
             </div>
           </article>)}
       </div>
