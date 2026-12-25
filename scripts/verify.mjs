@@ -168,8 +168,8 @@ try {
     await to(page, '.gate');
     const ask = async q => { await page.fill('#question', q); await page.keyboard.press('Enter'); return { state: await page.locator('.gate').getAttribute('data-state'), text: await page.locator('[data-quote]').textContent(), href: await page.locator('[data-source]').getAttribute('href') }; };
     const cases = locale === 'en'
-      ? [['Where is Shay based?', 'released', /Leuven/], ['What did Shay build at DataCamp?', 'released', /internal systems|publishing tools|authoring prototype/], ['What tools were used at KNOQS?', 'released', /FastAPI/], ['Does Shay play the drums?', 'withheld'], ["What is Shay's salary?", 'withheld'], ['What is the capital of France?', 'withheld']]
-      : [['陈乐涵现居哪里？', 'released', /鲁汶/], ['在 DataCamp 开发了什么？', 'released', /内部系统|发布工具|编辑原型/], ['乐队名字由谁取定？', 'released', /我取定/], ['会弹钢琴吗？', 'withheld'], ['薪资是多少？', 'withheld'], ['法国首都是哪里？', 'withheld']];
+      ? [['Where is Shay based?', 'released', /Leuven/], ['What did Shay build at DataCamp?', 'released', /internal systems|banner publishing tool/], ['What tools were used at KNOQS?', 'released', /FastAPI/], ['Does Shay play the drums?', 'withheld'], ["What is Shay's salary?", 'withheld'], ['What is the capital of France?', 'withheld']]
+      : [['陈乐涵现居哪里？', 'released', /鲁汶/], ['在 DataCamp 开发了什么？', 'released', /内部系统|横幅发布工具/], ['乐队名字由谁取定？', 'released', /我取定/], ['会弹钢琴吗？', 'withheld'], ['薪资是多少？', 'withheld'], ['法国首都是哪里？', 'withheld']];
     for (const [q, state, text] of cases) {
       const got = await ask(q);
       assert.equal(got.state, state, `${q} → ${got.text}`);
