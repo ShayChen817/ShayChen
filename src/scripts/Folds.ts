@@ -1,4 +1,4 @@
-/** The long roles show a headline and open under the pointer. A tap, a key or a link to the role holds them open. */
+/** The long roles show a headline and open under the pointer. A tap, a key or a link to the role holds them open until the mouse leaves it or reaches another. */
 const over = new Set<HTMLElement>(), held = new Set<HTMLElement>(), closing = new Map<HTMLElement, () => void>();
 const jobs = Array.from(document.querySelectorAll<HTMLElement>('.job')).filter(job => job.querySelector('.job-more'));
 let travelling = false;
@@ -28,11 +28,16 @@ for (const job of jobs) {
   let timer = 0;
   job.addEventListener('pointerenter', e => {
     if (e.pointerType === 'touch') return;
-    clearTimeout(timer); timer = window.setTimeout(() => { if (!travelling && job.matches(':hover')) { over.add(job); show(job); } }, 110);
+    clearTimeout(timer); timer = window.setTimeout(() => { 
+      if (travelling || !job.matches(':hover')) return;
+      pointerY = e.clientY; over.add(job); show(job);
+      for (const other of [...held]) if (other !== job) { held.delete(other); show(other); }
+    }, 110);
   });
   job.addEventListener('pointerleave', e => {
+    if (e.pointerType === 'touch') return;
     clearTimeout(timer); pointerY = e.clientY;
-    if (!travelling) { over.delete(job); show(job); }
+    if (!travelling) { over.delete(job); held.delete(job); show(job); }
   });
   job.querySelector('.job-toggle')!.addEventListener('click', () => { if (!held.delete(job)) held.add(job); show(job); });
 }
@@ -44,7 +49,7 @@ function arrive() {
   for (const job of jobs) { if (job.matches(':hover')) over.add(job); else over.delete(job); show(job); }
 }
 let limit = 0;
-const hold = (hash: string) => { const job = jobs.find(j => `#${j.id}` === hash); if (job) { held.add(job); show(job); } };
+const hold = (hash: string) => { const job = jobs.find(j => `#${j.id}` === hash); if (job) { held.clear(); held.add(job); show(job); } };
 document.addEventListener('click', e => {
   const link = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
   if (!link) return;
