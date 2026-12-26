@@ -28,6 +28,8 @@ const work = (id: string) => t.projects.find(p => p.id === id)!;
 const data = work('data'), aqua = work('aqua'), knoqs = work('knoqs'), leuvo = work('leuvo'), newtech = work('newtech');
 const jobs = [...t.experience].sort((a, b) => a.from - b.from);
 
+// On a short stroke only the symbol fits.
+const markOf = (e: { logo: string; mark?: string }) => e.mark ?? e.logo;
 const jobId = (company: string) => `job-${company.toLowerCase().replace(/ /g, '-')}`;
 const points = (e: object) => 'points' in e ? e.points as readonly string[] : [];
 const learned = (e: object) => 'learned' in e ? e.learned as string : '';
@@ -133,7 +135,7 @@ const holds = [...new Map(tools.flat().flatMap(({ refs }) => refs.map(r => [r.na
         <div class="gantt" role="group" aria-label={t.gantt} data-enter="paint">
           <div class="months" aria-hidden="true">{t.months.map((m,i)=><span data-month={i+1}>{m}</span>)}</div>
           {[{ name:'KU Leuven', href:'#education', from:1, to:13, open:true, enters:true, logo:'kuleuven-letters.svg', size:.36, what:en?'Bachelor, Electronics & ICT':'电子与 ICT，本科', when:en?'since 2024':'2024 年至今' },
-            ...jobs.map(e=>({ name:e.company as string, href:`#${jobId(e.company)}`, from:e.from as number, to:(e.to??12)+1, open:e.to===null, enters:false, logo:employers[e.company].logo as string, size:employers[e.company].size as number, what:e.role as string, when:short(e.date) }))].map((r,i)=>
+            ...jobs.map(e=>({ name:e.company as string, href:`#${jobId(e.company)}`, from:e.from as number, to:(e.to??12)+1, open:e.to===null, enters:false, logo:markOf(employers[e.company]), size:employers[e.company].size as number, what:e.role as string, when:short(e.date) }))].map((r,i)=>
             <a class="stroke-row" href={r.href} style={`--from:${r.from};--to:${r.to};--i:${i};--size:${r.size}`} data-from={r.from} data-to={r.to}>
               <span class:list={['stroke-name',{late:r.from>9,last:r.from>11}]}><b>{r.name}</b><span class="stroke-when">{r.what}, {r.when}</span></span>
               <span class="stroke-ink"><Brush seed={9+i*6} months={r.to-r.from} open={r.open} enters={r.enters} /><Brush seed={9+i*6} months={r.to-r.from} open={r.open} enters={r.enters} wet /><span class="stroke-mark"><img src={sitePath(`/assets/brand/${r.logo}`)} alt="" loading="lazy"/></span></span>
@@ -143,7 +145,7 @@ const holds = [...new Map(tools.flat().flatMap(({ refs }) => refs.map(r => [r.na
       </div>
       <div class="jobs">
         {[...t.experience.map(e=>({ id:jobId(e.company), name:e.company as string, url:employers[e.company].url as string, logo:employers[e.company].logo as string, color:employers[e.company].color as string, role:e.role as string, when:([e.date,e.arrangement,e.place] as string[]).filter(Boolean), headline:'headline' in e ? e.headline as string : '', text:e.text as string, points:points(e), learned:learned(e), stack:e.stack as string, note:e.note as string })),
-          { id:'education', name:'KU Leuven', url:'https://www.kuleuven.be/english/', logo:'kuleuven-logo.svg', color:'#54bceb', role:en?'Bachelor of Engineering Technology':'工程技术学士', when:en?['2024 — present','Leuven, Belgium']:['2024 年 — 至今','比利时，鲁汶'], headline:'', text:en?'Electronics & ICT, in progress.':'电子与 ICT，在读。', points:[] as readonly string[], learned:'', stack:'', note:'' }].map(j=>
+          { id:'education', name:'KU Leuven', url:'https://www.kuleuven.be/english/', logo:'kuleuven-logo.svg', color:'#54bceb', role:en?'Bachelor of Engineering Technology':'工程技术学士', when:en?['2024 — present','Leuven, Belgium']:['2024 年 — 至今','比利时，鲁汶'], headline:'', text:en?'Electronics & ICT, in progress.':'电子与 ICT，在读。', points:[] as readonly string[], learned:'', stack:'', note:'' }].sort((a,b)=>Number(a.id==='job-cohere-labs')-Number(b.id==='job-cohere-labs')).map(j=>
           <article id={j.id} class="job" style={`--brand:${j.color}`}>
             <p class="job-when">{j.when.map(w=><span>{w}</span>)}</p>
             <div class="job-body">
