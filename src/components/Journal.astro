@@ -28,12 +28,14 @@ const work = (id: string) => t.projects.find(p => p.id === id)!;
 const data = work('data'), aqua = work('aqua'), knoqs = work('knoqs'), leuvo = work('leuvo'), newtech = work('newtech');
 const jobs = [...t.experience].sort((a, b) => a.from - b.from);
 
+const jobId = (company: string) => `job-${company.toLowerCase().replace(/ /g, '-')}`;
 const points = (e: object) => 'points' in e ? e.points as readonly string[] : [];
 const learned = (e: object) => 'learned' in e ? e.learned as string : '';
 
+// A community membership states interests, not tools used on a job, so nothing hangs from it.
 // The index at the back is derived from the copy, so it can only cite what the page really says.
 const mentions = [
-  ...t.experience.map(e => ({ name: e.company as string, href: `#job-${e.company.toLowerCase()}`, text: [e.text, ...points(e), e.stack].join(' ') })),
+  ...t.experience.filter(e => !('community' in e)).map(e => ({ name: e.company as string, href: `#${jobId(e.company)}`, text: [e.text, ...points(e), e.stack].join(' ') })),
   ...t.projects.map(p => ({ name: p.title as string, href: `#${p.id}`, text: `${p.description} ${p.stack}` })),
 ];
 const tools = skills[locale].map(group => group.flatMap(line => line.split(' · ')).map(term => {
@@ -49,9 +51,9 @@ const passages = [
   { text: `${t.location}${en ? '.' : '。'}`, context: en ? 'where home city from' : '住 城市 现居', href: '#top', label: identity.name },
   ...sentences(t.abstract).map(text => ({ text, context: '', href: '#abstract', label: t.nav[0] })),
   ...t.experience.flatMap(e => [
-    { text: `${e.role}, ${e.company}. ${e.date}, ${e.place}.`, context: `${en ? 'role job work title' : '职位 工作 实习'} ${e.arrangement}`, href: `#job-${e.company.toLowerCase()}`, label: e.company },
-    ...(e.stack ? [{ text: `${e.company}: ${e.stack}.`, context: en ? 'tool stack technology language framework' : '工具 技术 技术栈 框架 语言', href: `#job-${e.company.toLowerCase()}`, label: e.company }] : []),
-    ...[...sentences(e.text), ...points(e), ...(learned(e) ? [learned(e)] : [])].map(text => ({ text, context: `${e.company} ${e.role} ${'headline' in e ? e.headline : ''}`, href: `#job-${e.company.toLowerCase()}`, label: e.company })),
+    { text: `${e.role}, ${e.company}. ${[e.date, e.place].filter(Boolean).join(', ')}.`, context: `${'community' in e ? en ? 'research community' : '研究 社区' : en ? 'role job work title' : '职位 工作 实习'} ${e.arrangement}`, href: `#${jobId(e.company)}`, label: e.company },
+    ...(e.stack ? [{ text: `${e.company}: ${e.stack}.`, context: en ? 'tool stack technology language framework' : '工具 技术 技术栈 框架 语言', href: `#${jobId(e.company)}`, label: e.company }] : []),
+    ...[...sentences(e.text), ...points(e), ...(learned(e) ? [learned(e)] : [])].map(text => ({ text, context: `${e.company} ${e.role} ${'headline' in e ? e.headline : ''}`, href: `#${jobId(e.company)}`, label: e.company })),
   ]),
   { text: en ? 'Bachelor of Engineering Technology at KU Leuven, Electronics & ICT, in progress since 2024.' : '鲁汶大学工程技术学士，电子与 ICT，2024 年至今在读。', context: en ? 'study university degree education' : '大学 专业 学位', href: '#education', label: t.educationLabel },
   ...t.projects.flatMap(p => [
@@ -131,16 +133,16 @@ const holds = [...new Map(tools.flat().flatMap(({ refs }) => refs.map(r => [r.na
         <div class="gantt" role="group" aria-label={t.gantt} data-enter="paint">
           <div class="months" aria-hidden="true">{t.months.map((m,i)=><span data-month={i+1}>{m}</span>)}</div>
           {[{ name:'KU Leuven', href:'#education', from:1, to:13, open:true, enters:true, logo:'kuleuven-letters.svg', size:.36, what:en?'Bachelor, Electronics & ICT':'电子与 ICT，本科', when:en?'since 2024':'2024 年至今' },
-            ...jobs.map(e=>({ name:e.company as string, href:`#job-${e.company.toLowerCase()}`, from:e.from as number, to:(e.to??12)+1, open:e.to===null, enters:false, logo:employers[e.company].logo as string, size:employers[e.company].size as number, what:e.role as string, when:short(e.date) }))].map((r,i)=>
+            ...jobs.map(e=>({ name:e.company as string, href:`#${jobId(e.company)}`, from:e.from as number, to:(e.to??12)+1, open:e.to===null, enters:false, logo:employers[e.company].logo as string, size:employers[e.company].size as number, what:e.role as string, when:short(e.date) }))].map((r,i)=>
             <a class="stroke-row" href={r.href} style={`--from:${r.from};--to:${r.to};--i:${i};--size:${r.size}`} data-from={r.from} data-to={r.to}>
-              <span class:list={['stroke-name',{late:r.from>9}]}><b>{r.name}</b><span class="stroke-when">{r.what}, {r.when}</span></span>
+              <span class:list={['stroke-name',{late:r.from>9,last:r.from>11}]}><b>{r.name}</b><span class="stroke-when">{r.what}, {r.when}</span></span>
               <span class="stroke-ink"><Brush seed={9+i*6} months={r.to-r.from} open={r.open} enters={r.enters} /><Brush seed={9+i*6} months={r.to-r.from} open={r.open} enters={r.enters} wet /><span class="stroke-mark"><img src={sitePath(`/assets/brand/${r.logo}`)} alt="" loading="lazy"/></span></span>
             </a>)}
           <p class="gantt-year" aria-hidden="true">2026</p>
         </div>
       </div>
       <div class="jobs">
-        {[...t.experience.map(e=>({ id:`job-${e.company.toLowerCase()}`, name:e.company as string, url:employers[e.company].url as string, logo:employers[e.company].logo as string, color:employers[e.company].color as string, role:e.role as string, when:[e.date,e.arrangement,e.place] as string[], headline:'headline' in e ? e.headline as string : '', text:e.text as string, points:points(e), learned:learned(e), stack:e.stack as string, note:e.note as string })),
+        {[...t.experience.map(e=>({ id:jobId(e.company), name:e.company as string, url:employers[e.company].url as string, logo:employers[e.company].logo as string, color:employers[e.company].color as string, role:e.role as string, when:([e.date,e.arrangement,e.place] as string[]).filter(Boolean), headline:'headline' in e ? e.headline as string : '', text:e.text as string, points:points(e), learned:learned(e), stack:e.stack as string, note:e.note as string })),
           { id:'education', name:'KU Leuven', url:'https://www.kuleuven.be/english/', logo:'kuleuven-logo.svg', color:'#54bceb', role:en?'Bachelor of Engineering Technology':'工程技术学士', when:en?['2024 — present','Leuven, Belgium']:['2024 年 — 至今','比利时，鲁汶'], headline:'', text:en?'Electronics & ICT, in progress.':'电子与 ICT，在读。', points:[] as readonly string[], learned:'', stack:'', note:'' }].map(j=>
           <article id={j.id} class="job" style={`--brand:${j.color}`}>
             <p class="job-when">{j.when.map(w=><span>{w}</span>)}</p>

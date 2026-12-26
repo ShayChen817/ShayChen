@@ -73,7 +73,7 @@ try {
     assert.equal(await page.locator('#contact .seal.is-struck').count(), 0, 'seals below the fold must wait');
 
     // Employers answer with their own mark, to the pointer and to the keyboard.
-    for (const company of ['KU Leuven', 'KNOQS', 'DataCamp', 'Sweco']) {
+    for (const company of ['KU Leuven', 'KNOQS', 'DataCamp', 'Sweco', 'Cohere Labs']) {
       const row = page.locator('.job').filter({ has: page.getByRole('heading', { name: company, exact: true }) }), logo = row.locator('.job-logo');
       await row.locator('h3 a').focus();
       const shown = why => (async () => {
@@ -90,7 +90,7 @@ try {
 
     // Roles are drawn over the months they really covered.
     const spans = await page.locator('.stroke-row').evaluateAll(rows => rows.map(r => r.getAttribute('style').match(/--from:\d+;--to:\d+/)[0]));
-    assert.deepEqual(spans, ['--from:1;--to:13', '--from:4;--to:11', '--from:7;--to:10', '--from:10;--to:13']);
+    assert.deepEqual(spans, ['--from:1;--to:13', '--from:4;--to:11', '--from:7;--to:10', '--from:10;--to:13', '--from:12;--to:13']);
 
     // Nothing confidential, and nothing planned written as done.
     const said = await page.evaluate(() => document.body.innerText + document.documentElement.outerHTML.replace(/<script[^]*?<\/script>|<style[^]*?<\/style>/g, ''));
