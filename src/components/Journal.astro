@@ -49,7 +49,7 @@ const passages = [
   { text: `${t.location}${en ? '.' : '。'}`, context: en ? 'where home city from' : '住 城市 现居', href: '#top', label: identity.name },
   ...sentences(t.abstract).map(text => ({ text, context: '', href: '#abstract', label: t.nav[0] })),
   ...t.experience.flatMap(e => [
-    { text: `${e.role}, ${e.company}. ${e.date}, ${e.place}.`, context: en ? 'role job work title' : '职位 工作 实习', href: `#job-${e.company.toLowerCase()}`, label: e.company },
+    { text: `${e.role}, ${e.company}. ${e.date}, ${e.place}.`, context: `${en ? 'role job work title' : '职位 工作 实习'} ${e.arrangement}`, href: `#job-${e.company.toLowerCase()}`, label: e.company },
     ...(e.stack ? [{ text: `${e.company}: ${e.stack}.`, context: en ? 'tool stack technology language framework' : '工具 技术 技术栈 框架 语言', href: `#job-${e.company.toLowerCase()}`, label: e.company }] : []),
     ...[...sentences(e.text), ...points(e), ...(learned(e) ? [learned(e)] : [])].map(text => ({ text, context: `${e.company} ${e.role} ${'headline' in e ? e.headline : ''}`, href: `#job-${e.company.toLowerCase()}`, label: e.company })),
   ]),
