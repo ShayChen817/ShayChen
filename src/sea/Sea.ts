@@ -424,7 +424,7 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
     canvas.dataset.quality = `${pigmentScale.toFixed(2)}/${reelScale.toFixed(2)}/${sharp.toFixed(2)}`;
   }
 
-  let resting = false, scrolled = -1e9, out = '', caption = '';
+  let resting = false, scrolled = -1e9, out = '', caption = '', notice = '';
   addEventListener('scroll', () => { scrolled = performance.now(); }, { passive: true });
   function tick(now: number) {
     frame = 0;
@@ -465,9 +465,10 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
     playhead += canvas.dataset.lock ? behind * (1 - Math.exp(-dt * 9)) : Math.max(-most * 3.2, Math.min(most, move));
     if (Math.abs(goal - playhead) < .0002 || scrollY > pin + height * .35) playhead = goal;
     film = frameAt(playhead, elapsed, (playhead - before) / Math.max(dt, .008));
-    const nowOut = clamp(playhead / .055).toFixed(4), nowCaption = film.caption.toFixed(3);
+    const nowOut = clamp(playhead / .055).toFixed(4), nowCaption = film.caption.toFixed(3), nowNotice = film.notice.toFixed(3);
     if (nowOut !== out) { voyage?.style.setProperty('--out', out = nowOut); if (stageEl) stageEl.dataset.away = String(playhead > .05); }
     if (nowCaption !== caption) voyage?.style.setProperty('--caption', caption = nowCaption);
+    if (nowNotice !== notice) voyage?.style.setProperty('--notice', notice = nowNotice);
     depth += ((pin ? (travel() > 0 ? 1 : 0) : Math.min(1, scrollY / (heroHeight * .8))) - depth) * (pin ? 1 : .2);
     // The seal comes down when the last stroke is finished, as it does on paper.
     if (!signed && lettered && writing() > 1.04) { signed = true; root.classList.add('sea-signed'); dispatchEvent(new Event('sea-signed')); }

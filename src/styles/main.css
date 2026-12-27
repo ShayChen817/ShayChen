@@ -242,8 +242,9 @@ footer{padding:clamp(120px,22vh,260px) var(--gutter) max(40px,env(safe-area-inse
 .film.sea-live .hero{position:sticky;top:0;height:100svh;min-height:0}
 .film.sea-live :is(.hero-role,.hero-foot){opacity:calc(1 - var(--out,0));filter:blur(calc(var(--out,0)*7px));transform:translateY(calc(var(--out,0)*-18px))}
 .hero[data-away=true] :is(.hero-role,.hero-foot){visibility:hidden}
-.subtitle{display:none}
+.subtitle,.reading-time{display:none}
 .film.sea-live .subtitle{position:absolute;left:0;right:0;bottom:12.5svh;display:grid;gap:.25em;text-align:center;font:italic 1.25rem/1.5 var(--body);color:#EFEBE1;text-shadow:0 1px 14px #000,0 0 3px #000;opacity:var(--caption,0);pointer-events:none}
+.film.sea-live .reading-time{display:block;position:absolute;left:0;right:0;bottom:50svh;text-align:center;font-size:1.05rem;color:#EFEBE1;text-shadow:0 1px 14px #000,0 0 3px #000;opacity:var(--notice,0);pointer-events:none}
 .subtitle [lang]{font:1.12rem/1.6 'LXGW WenKai','Noto Serif SC',serif;letter-spacing:.12em}
 
 /* ---------- Social links: icon lifts, line is drawn, arrow leaves ---------- */
@@ -298,6 +299,20 @@ html:not(.sea-whole) .map{background:var(--paper)}
 .job-points li+li{margin-top:.45em}
 .job-points li::marker{color:var(--brand)}
 .job-learned{max-width:36em;margin-top:1.1em}
+.story{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(30px,5vh,56px) var(--gap);margin-top:clamp(56px,11vh,130px);padding:clamp(40px,8vh,90px) var(--gutter) 0;border-top:1px solid var(--rule)}
+.story h3{grid-column:1/-1;font-size:var(--t-item);line-height:1.04;white-space:pre-line}
+.story-part{max-width:36em}
+.story-part h4{font-size:var(--t-lead);color:var(--dim);margin-bottom:.7em}
+.story-part p+p{margin-top:.9em}
+.story-part:nth-of-type(1){position:sticky;top:6rem;align-self:start}
+.story-questions{margin:1.4em 0}
+.story-questions li+li{margin-top:1.1em}
+.story-questions h5{margin:0;font:var(--t-lead)/1.3 var(--display)}
+.story-questions p{margin-top:.25em}
+.story-part a{white-space:nowrap}
+.story-rule{font:var(--t-mid)/1.12 var(--display)}
+.story-links{grid-column:1/-1;color:var(--dim)}
+.story-links a{display:inline-block;margin-left:1.2em;color:var(--rice)}
 /* The long entries show their headline and open under the pointer, a tap or a key (Folds.ts). */
 .job-toggle{text-align:left;letter-spacing:inherit;line-height:inherit}
 .job-toggle .icon{display:none}
@@ -324,10 +339,11 @@ html:not(.sea-whole) .map{background:var(--paper)}
 
 @media(max-width:900px){
   .film.sea-live .voyage{height:880svh}
-  .map>header,.job{grid-template-columns:minmax(0,1fr)}
+  .map>header,.job,.story{grid-template-columns:minmax(0,1fr)}
   .job{gap:10px}
   .job-when{display:flex;flex-wrap:wrap;gap:0 1em;padding:0}
   .subtitle{padding:0 var(--gutter)}
+  .story-part:nth-of-type(1){position:static}
 }
 @media(hover:none){.job-logo{opacity:.9;filter:none;transform:none}.country-flag{opacity:1;transform:none}.phone-country>.icon{opacity:0}.job::after{transform:none}.job::before{opacity:.55}}
 @media(max-width:480px){.job-logo{width:112px;height:40px}}

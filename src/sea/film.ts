@@ -1,6 +1,6 @@
 /** The opening as a cutting sheet: every track is a curve over scroll progress, so it plays backwards exactly. */
 type Track = [number, number][];
-export type Frame = { s: number; eye: number[]; view: number[]; one: number[]; two: number[]; three: number[]; four: number[]; wall: number[]; far2: number[]; head: number[]; turn: number; reach: number[]; lift: number; blow: number; chop: number; silk: number; bars: number; grade: number; caption: number; smear: number[]; zoom: number; loom: number; boat: number[] };
+export type Frame = { s: number; eye: number[]; view: number[]; one: number[]; two: number[]; three: number[]; four: number[]; wall: number[]; far2: number[]; head: number[]; turn: number; reach: number[]; lift: number; blow: number; chop: number; silk: number; bars: number; grade: number; caption: number; notice: number; smear: number[]; zoom: number; loom: number; boat: number[] };
 
 /** Monotone cubic through the keys: no overshoot, and no dead stop at each key as plain easing would give. */
 function read(track: Track, s: number) {
@@ -73,6 +73,7 @@ export function frameAt(s: number, time = 0, speed = 0): Frame {
     bars: window(s, .05, .30, .905, .918) * .088,
     grade: window(s, .03, .34, 2, 3),
     caption: window(s, .575, .625, .715, .775),
+    notice: window(s, .795, .825, .880, .900),
     // A 180° shutter: half a frame's worth of camera movement.
     smear: [0, Math.max(-.05, Math.min(.05, -tiltSpeed * speed * .008 / (2 * tan)))],
     zoom: Math.max(-.05, Math.min(.05, speed * .055 * window(s, .10, .30, 2, 3))),
