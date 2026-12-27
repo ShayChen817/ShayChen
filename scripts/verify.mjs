@@ -256,7 +256,7 @@ try {
     const context = await browser.newContext({ viewport: { width: 960, height: 600 } }), page = await context.newPage();
     await page.addInitScript(() => new MutationObserver((_, o) => { const c = document.querySelector('#sea'); if (c) { c.dataset.lock = 1; o.disconnect(); } }).observe(document, { childList: true, subtree: true }));
     await page.goto(`${base}/en/`); await page.waitForSelector('html.sea-signed', { timeout: 120000 }); await page.waitForFunction(() => document.querySelector('#sea').dataset.reel, null, { timeout: 60000 });
-    const box = await page.locator('.letters').boundingBox(), length = await page.evaluate(() => document.querySelector('.voyage').offsetHeight - innerHeight);
+    const box = await page.locator('.letters').boundingBox(), length = await page.evaluate(() => document.querySelector('.voyage').offsetHeight - innerHeight * 2.6);
     const left = async s => {
       await page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), s * length); await page.waitForTimeout(9000);
       const { data } = await sharp(await page.screenshot()).extract({ left: Math.round(box.x), top: Math.round(box.y + box.height * .30), width: Math.round(box.width * .78), height: Math.round(box.height * .55) }).greyscale().raw().toBuffer({ resolveWithObject: true });

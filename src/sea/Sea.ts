@@ -1,5 +1,5 @@
 import * as glsl from './shaders';
-import { frameAt, type Frame } from './film';
+import { frameAt, sceneAt, under, type Frame } from './film';
 import { firstDrop } from './drop';
 
 type Target = { tex: WebGLTexture; fbo: WebGLFramebuffer; w: number; h: number };
@@ -459,10 +459,12 @@ export async function startSea(canvas: HTMLCanvasElement, letters: HTMLElement |
     // The camera has mass: it eases after the scroll position instead of being nailed to it.
     // If the film is not ready it waits for its first frame, rather than starting somewhere in the middle.
     const waiting = !pass.voyage && !!reelJob && scrollY <= pin && !canvas.dataset.lock;
-    const goal = pin && !waiting ? clamp(scrollY / pin) : 0, before = playhead;
+    const goal = pin && !waiting ? sceneAt(clamp(scrollY / pin), 1.6 * heroHeight / pin) : 0, before = playhead;
     // It also keeps its own time: a fast flick starts the shot, it does not skip it. The further behind, the harder it pulls.
     const real = Math.min(gap / 1000, .12), behind = goal - playhead, most = Math.max(.085, Math.abs(behind) * .85) * real, move = behind * (1 - Math.exp(-real * (behind < 0 ? 6 : 3.6)));
-    playhead += canvas.dataset.lock ? behind * (1 - Math.exp(-dt * 9)) : Math.max(-most * 3.2, Math.min(most, move));
+    // Even a fast flick stays under water long enough to read the line there.
+    const pace = playhead >= under[0] && playhead < under[1] ? Math.min(most, .0045 * real) : playhead < under[0] ? Math.min(most, Math.max(0, under[0] - playhead) + .0045 * real) : most;
+    playhead += canvas.dataset.lock ? behind * (1 - Math.exp(-dt * 9)) : Math.max(-most * 3.2, Math.min(pace, move));
     if (Math.abs(goal - playhead) < .0002 || scrollY > pin + height * .35) playhead = goal;
     film = frameAt(playhead, elapsed, (playhead - before) / Math.max(dt, .008));
     const nowOut = clamp(playhead / .055).toFixed(4), nowCaption = film.caption.toFixed(3), nowNotice = film.notice.toFixed(3);

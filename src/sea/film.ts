@@ -38,6 +38,13 @@ const chop: Track = [[.20, 0], [.42, .010], [.62, .016], [.80, .024], [1, .036]]
 /** The furthest a lap has got so far. What the water has touched stays touched, and scrolling back gives it back. */
 const mark = (z: Track, s: number) => s <= z[0][0] ? 9 : Math.min(read(z, s), ...z.filter(([at]) => at <= s).map(([, v]) => v));
 
+/** Under water the scroll slows down: `dwell` of its whole length is spent between these two points. */
+export const under = [.932, .942];
+export function sceneAt(scroll: number, dwell: number) {
+  const s = scroll / (1 - dwell), spare = dwell / (1 - dwell), [a, b] = under;
+  return s < a ? s : s < b + spare ? a + (s - a) * (b - a) / (b - a + spare) : s - spare;
+}
+
 export function frameAt(s: number, time = 0, speed = 0): Frame {
   // Handheld, but only once the sea is something to be afraid of.
   const nerve = window(s, .66, .88, .94, .955) * .0068 + window(s, .895, .910, .915, .935) * .020;
@@ -73,7 +80,7 @@ export function frameAt(s: number, time = 0, speed = 0): Frame {
     bars: window(s, .05, .30, .905, .918) * .088,
     grade: window(s, .03, .34, 2, 3),
     caption: window(s, .575, .625, .715, .775),
-    notice: window(s, .795, .825, .880, .900),
+    notice: window(s, .931, .934, .944, .949),
     // A 180° shutter: half a frame's worth of camera movement.
     smear: [0, Math.max(-.05, Math.min(.05, -tiltSpeed * speed * .008 / (2 * tan)))],
     zoom: Math.max(-.05, Math.min(.05, speed * .055 * window(s, .10, .30, 2, 3))),

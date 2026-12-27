@@ -118,7 +118,7 @@ const holds = [...new Map(tools.flat().flatMap(({ refs }) => refs.map(r => [r.na
       <div class="hero-role"><p>{t.role}</p><a class="hero-cv" href={identity.cv} download><span class="sr-only">{t.cv}</span><CvIcon/></a></div>
       <div class="hero-foot">
         <p>{identity.chineseName}<br/>{t.location}</p>
-        <p class="hint">{t.hint}</p>
+        <p class="hint cue">{t.hint.map(line=><span>{line.replace('{n}', String(minutes))}</span>)}<i aria-hidden="true"></i></p>
         <Links t={t} hero />
       </div>
       <p class="subtitle" aria-hidden="true"><span>{en ? 'A different depth.' : '向更深处。'}</span><span lang="zh-CN">自信人生二百年，会当水击三千里。</span></p>
