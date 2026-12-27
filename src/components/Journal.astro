@@ -57,7 +57,7 @@ const passages = [
     ...(e.stack ? [{ text: `${e.company}: ${e.stack}.`, context: en ? 'tool stack technology language framework' : '工具 技术 技术栈 框架 语言', href: `#${jobId(e.company)}`, label: e.company }] : []),
     ...[...sentences(e.text), ...points(e), ...(learned(e) ? [learned(e)] : [])].map(text => ({ text, context: `${e.company} ${e.role} ${'headline' in e ? e.headline : ''}`, href: `#${jobId(e.company)}`, label: e.company })),
   ]),
-  ...[...t.story.happened, t.story.rule, t.story.goal, ...t.story.questions.map(q => q.join(en ? ' ' : '')), t.story.flow, t.story.now, ...t.story.edge].flatMap(sentences).map(text => ({ text, context: en ? 'problem mistake lesson learned ask why' : '问题 错误 教训 学到 为什么', href: '#why', label: t.story.title.replace('\n', en ? ' ' : '') })),
+  ...[...t.story.happened, t.story.rule, t.story.goal, ...t.story.questions.map(q => q.join(en ? ' ' : '')), t.story.flow, ...t.story.edge].flatMap(sentences).map(text => ({ text, context: en ? 'problem mistake lesson learned ask why' : '问题 错误 教训 学到 为什么', href: '#why', label: t.story.title.replace('\n', en ? ' ' : '') })),
   { text: en ? 'Bachelor of Engineering Technology at KU Leuven, Electronics & ICT, in progress since 2024.' : '鲁汶大学工程技术学士，电子与 ICT，2024 年至今在读。', context: en ? 'study university degree education' : '大学 专业 学位', href: '#education', label: t.educationLabel },
   ...t.projects.flatMap(p => [
     ...sentences(p.description).map(text => ({ text, context: `${p.title} ${p.stack}`, href: `#${p.id}`, label: p.title })),
@@ -168,10 +168,12 @@ const holds = [...new Map(tools.flat().flatMap(({ refs }) => refs.map(r => [r.na
       </div>
       <article id="why" class="story" aria-labelledby="why-title">
         <h3 id="why-title" data-enter="soak">{t.story.title}</h3>
-        <div class="story-part"><h4>{t.story.problem}</h4>{t.story.happened.map(p=><p>{p}</p>)}</div>
-        <div class="story-part"><h4>{t.story.lesson}</h4><p class="story-rule">{t.story.rule}</p><p>{t.story.goal}</p><ol class="story-questions">{t.story.questions.map(([ask,why])=><li><h5>{ask}</h5><p>{why}</p></li>)}</ol><p>{t.story.flow}</p></div>
-        <div class="story-part"><h4>{t.story.since}</h4><p>{t.story.now}</p></div>
-        <div class="story-part"><h4>{t.story.edges}</h4>{t.story.edge.map(p=><p>{p}</p>)}<p>{t.story.tool[0]} <a href={identity.grill} target="_blank" rel="noopener noreferrer">{t.story.tool[1]}</a></p></div>
+        <section><h4>{t.story.problem}</h4><div class="story-text">{t.story.happened.map(p=><p>{p}</p>)}</div></section>
+        <section><h4>{t.story.lesson}</h4><div>
+          <p class="story-rule">{t.story.rule}</p><p class="story-goal">{t.story.goal}</p>
+          <ol class="story-questions">{t.story.questions.map(([ask,why])=><li><h5>{ask}</h5><p>{why}</p></li>)}</ol>
+          <p class="story-flow">{t.story.flow}</p></div></section>
+        <section><h4>{t.story.edges}</h4><div class="story-text">{t.story.edge.map(p=><p>{p}</p>)}<p>{t.story.tool[0]} <a href={identity.grill} target="_blank" rel="noopener noreferrer">{t.story.tool[1]}</a></p></div></section>
         <p class="story-links">{t.story.elsewhere} {t.story.links.map(([id,text])=><a href={`#${id}`}>{text}</a>)}</p>
       </article>
     </section>
